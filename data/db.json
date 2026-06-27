@@ -1,0 +1,622 @@
+{
+  "projects": [
+    {
+      "id": "P-1004",
+      "name": "验证项目",
+      "owner": "验证脚本",
+      "env": "test",
+      "health": 91,
+      "status": "active"
+    },
+    {
+      "id": "P-1001",
+      "name": "电商交易平台",
+      "owner": "质量平台组",
+      "env": "staging",
+      "health": 92,
+      "status": "active"
+    },
+    {
+      "id": "P-1002",
+      "name": "会员增长系统",
+      "owner": "增长研发组",
+      "env": "test",
+      "health": 87,
+      "status": "active"
+    },
+    {
+      "id": "P-1003",
+      "name": "开放 API 网关",
+      "owner": "架构组",
+      "env": "pre",
+      "health": 95,
+      "status": "active"
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-009",
+      "name": "验证 API 用例",
+      "type": "API",
+      "module": "验证",
+      "priority": "P1",
+      "status": "flaky",
+      "passRate": 82,
+      "updated": "刚刚",
+      "steps": "GET /api/health\nAssert ok = true"
+    },
+    {
+      "id": "TC-008",
+      "name": "新增服务端 API 用例",
+      "type": "API",
+      "module": "演示模块",
+      "priority": "P1",
+      "status": "ready",
+      "passRate": 100,
+      "updated": "刚刚",
+      "steps": "GET {{baseUrl}}/health\nAssert status = 200"
+    },
+    {
+      "id": "TC-007",
+      "name": "新增服务端 API 用例",
+      "type": "API",
+      "module": "演示模块",
+      "priority": "P1",
+      "status": "ready",
+      "passRate": 100,
+      "updated": "刚刚",
+      "steps": "GET {{baseUrl}}/health\nAssert status = 200"
+    },
+    {
+      "id": "TC-001",
+      "name": "登录接口返回 token",
+      "type": "API",
+      "module": "账号",
+      "priority": "P0",
+      "status": "ready",
+      "passRate": 99,
+      "updated": "今天 09:12",
+      "steps": "POST {{baseUrl}}/api/login\nAssert status = 200\nExtract token = $.data.token"
+    },
+    {
+      "id": "TC-002",
+      "name": "购物车添加商品",
+      "type": "Web",
+      "module": "交易",
+      "priority": "P0",
+      "status": "ready",
+      "passRate": 96,
+      "updated": "今天 10:08",
+      "steps": "Open /cart\nClick add item\nAssert cart count +1"
+    },
+    {
+      "id": "TC-003",
+      "name": "订单创建接口幂等校验",
+      "type": "API",
+      "module": "订单",
+      "priority": "P0",
+      "status": "ready",
+      "passRate": 94,
+      "updated": "昨天 18:22",
+      "steps": "POST /api/orders with idempotency-key\nAssert duplicated request returns same orderId"
+    },
+    {
+      "id": "TC-004",
+      "name": "优惠券领取页面流程",
+      "type": "Web",
+      "module": "营销",
+      "priority": "P1",
+      "status": "flaky",
+      "passRate": 78,
+      "updated": "昨天 16:40",
+      "steps": "Open campaign page\nClick receive coupon\nAssert coupon appears"
+    },
+    {
+      "id": "TC-005",
+      "name": "库存扣减接口异常场景",
+      "type": "API",
+      "module": "库存",
+      "priority": "P1",
+      "status": "ready",
+      "passRate": 91,
+      "updated": "周三 11:33",
+      "steps": "POST /api/stock/deduct\nAssert insufficient stock error"
+    },
+    {
+      "id": "TC-006",
+      "name": "支付成功页订单状态展示",
+      "type": "Web",
+      "module": "支付",
+      "priority": "P0",
+      "status": "ready",
+      "passRate": 97,
+      "updated": "周三 15:21",
+      "steps": "Open payment success page\nAssert order status is paid"
+    }
+  ],
+  "suites": [
+    {
+      "id": "S-001",
+      "name": "P0 冒烟回归",
+      "scope": "12 个用例",
+      "trigger": "CI + 手动",
+      "env": "staging",
+      "last": "通过",
+      "passRate": 96
+    },
+    {
+      "id": "S-002",
+      "name": "交易链路全量回归",
+      "scope": "48 个用例",
+      "trigger": "每日 02:00",
+      "env": "test",
+      "last": "失败",
+      "passRate": 88
+    },
+    {
+      "id": "S-003",
+      "name": "开放 API 契约测试",
+      "scope": "36 个用例",
+      "trigger": "Webhook",
+      "env": "pre",
+      "last": "通过",
+      "passRate": 98
+    }
+  ],
+  "tasks": [
+    {
+      "id": "R-20260627-005",
+      "name": "P0 冒烟回归",
+      "suite": "S-001",
+      "env": "staging",
+      "status": "failed",
+      "pass": 2,
+      "fail": 2,
+      "duration": "4m 06s",
+      "trigger": "验证脚本",
+      "progress": 100,
+      "stage": "执行完成：门禁阻断",
+      "runner": "hybrid-runner",
+      "gatePolicy": "P0 失败或通过率低于 95% 阻断",
+      "caseSnapshot": [
+        {
+          "id": "TC-001",
+          "name": "登录接口返回 token",
+          "type": "API",
+          "priority": "P0",
+          "module": "账号"
+        },
+        {
+          "id": "TC-002",
+          "name": "购物车添加商品",
+          "type": "Web",
+          "priority": "P0",
+          "module": "交易"
+        },
+        {
+          "id": "TC-003",
+          "name": "订单创建接口幂等校验",
+          "type": "API",
+          "priority": "P0",
+          "module": "订单"
+        },
+        {
+          "id": "TC-006",
+          "name": "支付成功页订单状态展示",
+          "type": "Web",
+          "priority": "P0",
+          "module": "支付"
+        }
+      ],
+      "stepResults": [
+        {
+          "caseId": "TC-001",
+          "caseName": "登录接口返回 token",
+          "type": "API",
+          "priority": "P0",
+          "status": "failed",
+          "durationMs": 320,
+          "assertion": "关键断言失败或页面元素超时",
+          "evidence": {
+            "screenshot": "artifacts/R-20260627-005/TC-001.png",
+            "trace": "artifacts/R-20260627-005/TC-001.zip",
+            "request": "HTTP response code mismatch"
+          }
+        },
+        {
+          "caseId": "TC-002",
+          "caseName": "购物车添加商品",
+          "type": "Web",
+          "priority": "P0",
+          "status": "failed",
+          "durationMs": 457,
+          "assertion": "关键断言失败或页面元素超时",
+          "evidence": {
+            "screenshot": "artifacts/R-20260627-005/TC-002.png",
+            "trace": "artifacts/R-20260627-005/TC-002.zip"
+          }
+        },
+        {
+          "caseId": "TC-003",
+          "caseName": "订单创建接口幂等校验",
+          "type": "API",
+          "priority": "P0",
+          "status": "passed",
+          "durationMs": 594,
+          "assertion": "断言通过",
+          "evidence": null
+        },
+        {
+          "caseId": "TC-006",
+          "caseName": "支付成功页订单状态展示",
+          "type": "Web",
+          "priority": "P0",
+          "status": "passed",
+          "durationMs": 731,
+          "assertion": "断言通过",
+          "evidence": null
+        }
+      ],
+      "version": 6,
+      "reportId": "REP-005",
+      "startedAt": "06/27 10:48:38",
+      "updatedAt": "06/27 10:48:38",
+      "completedAt": "06/27 10:48:38"
+    },
+    {
+      "id": "R-20260627-004",
+      "name": "P0 冒烟回归",
+      "suite": "S-001",
+      "env": "staging",
+      "status": "passed",
+      "pass": 12,
+      "fail": 0,
+      "duration": "3m 12s",
+      "trigger": "验证脚本",
+      "progress": 100,
+      "stage": "执行完成：门禁放行",
+      "startedAt": "06/27 10:24:24",
+      "updatedAt": "06/27 10:24:24"
+    },
+    {
+      "id": "R-20260626-001",
+      "name": "P0 冒烟回归",
+      "suite": "S-001",
+      "env": "staging",
+      "status": "passed",
+      "pass": 11,
+      "fail": 1,
+      "duration": "3m 28s",
+      "trigger": "手动",
+      "progress": 100,
+      "stage": "执行完成：门禁放行"
+    },
+    {
+      "id": "R-20260626-002",
+      "name": "交易链路全量回归",
+      "suite": "S-002",
+      "env": "test",
+      "status": "failed",
+      "pass": 42,
+      "fail": 6,
+      "duration": "12m 10s",
+      "trigger": "定时",
+      "progress": 100,
+      "stage": "执行完成：门禁阻断"
+    },
+    {
+      "id": "R-20260626-003",
+      "name": "开放 API 契约测试",
+      "suite": "S-003",
+      "env": "pre",
+      "status": "passed",
+      "pass": 36,
+      "fail": 0,
+      "duration": "5m 44s",
+      "trigger": "Webhook",
+      "progress": 100,
+      "stage": "执行完成：门禁放行"
+    }
+  ],
+  "reports": [
+    {
+      "id": "REP-005",
+      "runId": "R-20260627-005",
+      "task": "P0 冒烟回归",
+      "result": "失败",
+      "passRate": 50,
+      "flaky": 0,
+      "gate": "阻断",
+      "gatePolicy": "P0 失败或通过率低于 95% 阻断",
+      "created": "刚刚",
+      "summary": "P0 冒烟回归 存在 2 个失败用例，质量门禁已阻断。",
+      "failedCases": [
+        {
+          "caseId": "TC-001",
+          "caseName": "登录接口返回 token",
+          "type": "API",
+          "priority": "P0",
+          "status": "failed",
+          "durationMs": 320,
+          "assertion": "关键断言失败或页面元素超时",
+          "evidence": {
+            "screenshot": "artifacts/R-20260627-005/TC-001.png",
+            "trace": "artifacts/R-20260627-005/TC-001.zip",
+            "request": "HTTP response code mismatch"
+          }
+        },
+        {
+          "caseId": "TC-002",
+          "caseName": "购物车添加商品",
+          "type": "Web",
+          "priority": "P0",
+          "status": "failed",
+          "durationMs": 457,
+          "assertion": "关键断言失败或页面元素超时",
+          "evidence": {
+            "screenshot": "artifacts/R-20260627-005/TC-002.png",
+            "trace": "artifacts/R-20260627-005/TC-002.zip"
+          }
+        }
+      ],
+      "evidence": {
+        "logQuery": "/api/logs?runId=R-20260627-005",
+        "artifactsRoot": "artifacts/R-20260627-005/"
+      }
+    },
+    {
+      "id": "REP-004",
+      "task": "P0 冒烟回归",
+      "result": "通过",
+      "passRate": 100,
+      "flaky": 0,
+      "gate": "放行",
+      "created": "刚刚",
+      "summary": "P0 冒烟回归 执行通过，质量门禁已放行。"
+    },
+    {
+      "id": "REP-001",
+      "task": "P0 冒烟回归",
+      "result": "通过",
+      "passRate": 96,
+      "flaky": 1,
+      "gate": "放行",
+      "created": "今天 22:48",
+      "summary": "P0 冒烟回归整体通过，存在 1 个不稳定用例需要观察。"
+    },
+    {
+      "id": "REP-002",
+      "task": "交易链路全量回归",
+      "result": "失败",
+      "passRate": 88,
+      "flaky": 3,
+      "gate": "阻断",
+      "created": "今天 02:14",
+      "summary": "交易链路存在 P0 失败，发布门禁已阻断。"
+    },
+    {
+      "id": "REP-003",
+      "task": "开放 API 契约测试",
+      "result": "通过",
+      "passRate": 98,
+      "flaky": 0,
+      "gate": "放行",
+      "created": "昨天 21:06",
+      "summary": "开放 API 契约测试通过，接口兼容性正常。"
+    }
+  ],
+  "envs": [
+    {
+      "id": "ENV-001",
+      "name": "验证环境",
+      "baseUrl": "https://verify.example.local",
+      "vars": 3,
+      "secrets": 1,
+      "status": "可用"
+    },
+    {
+      "id": "ENV-DEV",
+      "name": "开发环境",
+      "baseUrl": "https://dev.example.local",
+      "vars": 18,
+      "secrets": 3,
+      "status": "可用"
+    },
+    {
+      "id": "ENV-TEST",
+      "name": "测试环境",
+      "baseUrl": "https://test.example.local",
+      "vars": 24,
+      "secrets": 4,
+      "status": "可用"
+    },
+    {
+      "id": "ENV-STAGING",
+      "name": "预发环境",
+      "baseUrl": "https://staging.example.local",
+      "vars": 27,
+      "secrets": 5,
+      "status": "可用"
+    },
+    {
+      "id": "ENV-PRE",
+      "name": "灰度环境",
+      "baseUrl": "https://pre.example.local",
+      "vars": 22,
+      "secrets": 5,
+      "status": "维护中"
+    }
+  ],
+  "integrations": [
+    {
+      "id": "CI-001",
+      "name": "GitLab CI",
+      "status": "connected",
+      "gate": "P0 失败即阻断",
+      "callback": "已启用"
+    },
+    {
+      "id": "CI-002",
+      "name": "Jenkins",
+      "status": "connected",
+      "gate": "通过率低于 95% 阻断",
+      "callback": "已启用"
+    }
+  ],
+  "logs": [
+    {
+      "id": "db4a1736-12c0-47e9-8f03-35f15de00573",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[ready] 服务已启动，等待触发测试任务。"
+    },
+    {
+      "id": "bfb4ddf1-7755-4729-9658-6fe797ed47ca",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[queue] P0 冒烟回归 已入队，环境 staging，触发方式 验证脚本。"
+    },
+    {
+      "id": "d9544240-2725-4a78-b005-24b947551eb9",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[case] 锁定套件用例版本、环境变量和执行策略。"
+    },
+    {
+      "id": "5eed4be0-7952-48b6-ba8a-51b92441b0c6",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[env] 注入环境变量、密钥引用和账号池。"
+    },
+    {
+      "id": "a44a6b5d-bf39-43a8-a987-bac101301a9d",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[runner] API 用例并发执行，采集请求响应与断言。"
+    },
+    {
+      "id": "cc3a0207-9ee1-4737-aa6e-e15ab5afe21f",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[runner] Playwright 浏览器任务执行，采集截图与 trace。"
+    },
+    {
+      "id": "e63ce9f5-566c-4b81-a274-545264a82cf8",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[report] 聚合步骤结果、失败日志和趋势指标。"
+    },
+    {
+      "id": "3182b70e-e63b-4518-a331-55dd08334ba0",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[gate] 门禁策略执行完成，状态已回写。"
+    },
+    {
+      "id": "f595cb33-efa6-47ae-99de-bbf9dcbdefd4",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[done] P0 冒烟回归 执行通过，报告 REP-004 已生成。"
+    },
+    {
+      "id": "3dccfe6f-b97c-4511-b0ce-d7b9015a47d9",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[case] 已创建用例 TC-007。"
+    },
+    {
+      "id": "123b0a0b-54cc-4df3-b6a4-e432aa21b0f6",
+      "time": "2026-06-27T02:48:37.902Z",
+      "level": "info",
+      "message": "[case] 已创建用例 TC-008。"
+    },
+    {
+      "id": "848d3f6d-6626-408b-b962-cb4d6080d65e",
+      "time": "2026-06-27T02:48:37.903Z",
+      "level": "info",
+      "message": "已创建项目 P-1004。",
+      "projectId": "P-1004"
+    },
+    {
+      "id": "6be43048-1c63-4f72-af9f-429bf705bad2",
+      "time": "2026-06-27T02:48:37.923Z",
+      "level": "info",
+      "message": "已创建用例 TC-009。",
+      "caseId": "TC-009"
+    },
+    {
+      "id": "11a18a4f-53ed-4e28-a28a-595f7a0f26f5",
+      "time": "2026-06-27T02:48:37.966Z",
+      "level": "info",
+      "message": "已创建环境 ENV-001。",
+      "envId": "ENV-001"
+    },
+    {
+      "id": "7666e74a-d9ea-4df7-ad37-fdade17b72e0",
+      "time": "2026-06-27T02:48:38.011Z",
+      "level": "warn",
+      "message": "用例 TC-009 已标记为 flaky。",
+      "caseId": "TC-009"
+    },
+    {
+      "id": "761670e5-1016-40bb-b3ff-aacc104ee04d",
+      "time": "2026-06-27T02:48:38.066Z",
+      "level": "info",
+      "message": "P0 冒烟回归 已入队，环境 staging，触发方式 验证脚本。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "d2db1481-0330-4e1c-9e48-930903b03cf2",
+      "time": "2026-06-27T02:48:38.096Z",
+      "level": "info",
+      "message": "锁定套件用例版本、环境变量和执行策略。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "a1724fcb-5778-4a8f-8d23-d3e58a1d1b77",
+      "time": "2026-06-27T02:48:38.134Z",
+      "level": "info",
+      "message": "注入环境变量、密钥引用和账号池。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "9c080af3-8f0f-476f-8eea-6c6783cbe754",
+      "time": "2026-06-27T02:48:38.167Z",
+      "level": "info",
+      "message": "API 用例并发执行，采集请求响应与断言。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "f4c3b302-6ced-40a3-845a-7df122247498",
+      "time": "2026-06-27T02:48:38.204Z",
+      "level": "info",
+      "message": "Playwright 浏览器任务执行，采集截图与 trace。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "541cab1b-ad63-4a7f-b57b-3770cba3c3cf",
+      "time": "2026-06-27T02:48:38.233Z",
+      "level": "info",
+      "message": "聚合步骤结果、失败日志和趋势指标。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "a77300a4-c523-4529-83d4-352712919113",
+      "time": "2026-06-27T02:48:38.264Z",
+      "level": "info",
+      "message": "门禁策略执行完成，状态已回写。",
+      "runId": "R-20260627-005"
+    },
+    {
+      "id": "10111167-70a1-412a-b14a-a8e536dab323",
+      "time": "2026-06-27T02:48:38.266Z",
+      "level": "error",
+      "message": "P0 冒烟回归 存在失败用例，报告 REP-005 已生成。",
+      "runId": "R-20260627-005",
+      "reportId": "REP-005"
+    }
+  ],
+  "meta": {
+    "updatedAt": "2026-06-27T02:48:37.902Z"
+  }
+}
