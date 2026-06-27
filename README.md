@@ -1,6 +1,11 @@
-# AutoTest Hub 服务版 MVP
+# Mobile App Test Hub
 
-这是自动化测试平台的服务化 MVP，不再只是静态 HTML。它包含一个 Node.js HTTP 服务、REST API、JSON 数据存储和前端管理台。
+这是面向 Android / iOS App 自动化测试的服务版 MVP。当前分支将原 Web/API 自动化测试平台改造为移动 App 测试平台，核心围绕设备池、App 构建包、移动用例、Appium 执行、兼容性矩阵和证据报告。
+
+## 分支说明
+
+- `main`：通用自动化测试平台服务版 MVP 基线。
+- `feature/mobile-app-testing`：Android / iOS App 测试平台改造分支。
 
 ## 启动
 
@@ -23,40 +28,54 @@ http://localhost:8787
 
 ## 已实现能力
 
-- 静态前端服务：`public/index.html`、`public/styles.css`、`public/app.js`
-- 后端 API：`server.js`
-- 数据持久化：`data/db.json`
-- 平台模块：质量看板、项目管理、用例管理、测试套件、任务调度、测试报告、环境配置、CI/CD 集成
-- 业务闭环：创建项目、创建用例、创建环境、标记 flaky、触发测试任务、推进执行进度、生成报告、质量门禁放行/阻断
-
-## 专家团评审后改进
-
-- 数据安全：服务端写入改为进程内串行队列 + 临时文件原子替换，降低并发丢写和 JSON 写坏风险。
-- 输入校验：新增 JSON 解析错误、请求体大小限制、枚举校验、数值范围校验和不存在套件的 400 错误。
-- 任务状态：任务推进改为服务端状态机，完成后幂等生成报告，避免重复推进造成多份报告。
-- 报告可信度：报告增加 `runId`、`gatePolicy`、`failedCases`、`evidence`，失败用例包含断言依据与产物路径。
-- 日志结构化：日志从字符串升级为包含 `id/time/level/message/runId/reportId` 的结构化记录。
-- 前端体验：项目、用例、环境新增真实表单；全局搜索可过滤当前页面；报告页支持查看详情和关联日志。
+- 移动质量看板：移动通过率、可用设备、App 构建包、移动门禁阻断。
+- 设备管理：Android/iOS、型号、OS、分辨率、UDID、位置、本地/云真机、占用状态、电量、网络、Runner。
+- App 构建包：APK/AAB/IPA、版本、包名/Bundle ID、构建号、渠道、制品路径、校验状态。
+- 移动用例：`MobileApp` 类型，用例平台支持 Android/iOS/Both，覆盖安装、启动、权限、弱网、升级和核心业务链路。
+- 执行任务：按套件选择 App 构建包与设备矩阵，锁定设备后模拟 Appium Grid 执行。
+- Runner 语义：Android 使用 UIAutomator2，iOS 使用 XCUITest，执行阶段包含安装包、启动会话、执行步骤、采集证据、矩阵汇总和门禁决策。
+- 报告中心：设备维度结果、失败用例、截图、录屏、Appium log、device log、crash log、证据根目录和移动门禁策略。
+- 兼容性矩阵：按设备、平台、OS 版本统计通过率和最近任务。
+- CI/CD 集成：支持流水线通过 `appId + suiteId + deviceIds` 触发移动测试任务。
 
 ## API 摘要
 
 ```text
 GET  /api/health
 GET  /api/bootstrap
+GET  /api/stats
+GET  /api/matrix
 GET  /api/projects?q=&limit=&offset=
 POST /api/projects
+GET  /api/devices?q=&limit=&offset=
+POST /api/devices
+GET  /api/apps?q=&limit=&offset=
+POST /api/apps
 GET  /api/cases?q=&limit=&offset=
 POST /api/cases
 POST /api/cases/:id/flaky
+GET  /api/suites?q=&limit=&offset=
 GET  /api/tasks?q=&limit=&offset=
 POST /api/runs
 POST /api/runs/:id/advance
 GET  /api/reports?q=&limit=&offset=
 GET  /api/reports/:id
-GET  /api/envs?q=&limit=&offset=
-POST /api/envs
 GET  /api/integrations
 GET  /api/logs?runId=
+```
+
+## 移动测试任务示例
+
+```bash
+curl -X POST http://localhost:8787/api/runs \
+  -H "content-type: application/json" \
+  -d '{"suiteId":"MS-001","appId":"APP-001","deviceIds":["DEV-001","DEV-003"],"trigger":"CI/CD"}'
+```
+
+然后推进状态机：
+
+```bash
+curl -X POST http://localhost:8787/api/runs/R-xxx/advance
 ```
 
 ## 验证
@@ -67,12 +86,14 @@ GET  /api/logs?runId=
 "C:/Users/PC/.workbuddy/binaries/node/versions/22.22.2/node.exe" scripts/verify-api.js
 ```
 
-覆盖路径：健康检查、非法套件校验、创建项目、创建用例、创建环境、标记 flaky、触发测试任务、推进执行、生成报告、读取报告详情、读取任务日志、读取统计数据。
+覆盖路径：健康检查、非法套件校验、创建移动项目、登记 Android 设备、上传 APK 构建包、创建移动用例、标记 flaky、触发移动测试任务、推进 Appium 状态机、生成移动报告、读取兼容性矩阵、读取任务日志、读取移动统计数据。
 
 ## 下一步建议
 
-- 引入 SQLite/PostgreSQL 替代 JSON 文件存储
-- 增加用户登录、角色权限和审计日志
-- 将模拟 Runner 替换为真实 Playwright/API 执行器
-- 增加任务队列、定时调度和 WebSocket 实时日志
-- 拆分为前端工程与后端工程，增加单元测试和接口测试
+- 接入真实 Appium Server / Appium Grid。
+- 接入本地真机 ADB 与 iOS WebDriverAgent / XCUITest。
+- 用 SQLite/PostgreSQL 替代 JSON 文件存储。
+- 增加设备占用 TTL、心跳、异常回收和排队调度。
+- 支持上传真实 APK/IPA 文件、签名校验、安装失败诊断。
+- 增加 WebSocket 实时日志、截图/录屏产物浏览和 Crash 解析。
+- 增加用户登录、角色权限、项目隔离和审计日志。

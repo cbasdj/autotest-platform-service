@@ -23,12 +23,13 @@ const mimeTypes = {
 };
 
 const runStages = [
-  { progress: 12, stage: "加载用例快照", level: "info", message: "锁定套件用例版本、环境变量和执行策略。" },
-  { progress: 28, stage: "准备执行环境", level: "info", message: "注入环境变量、密钥引用和账号池。" },
-  { progress: 46, stage: "API Runner 执行中", level: "info", message: "API 用例并发执行，采集请求响应与断言。" },
-  { progress: 65, stage: "Web Runner 执行中", level: "info", message: "Playwright 浏览器任务执行，采集截图与 trace。" },
-  { progress: 82, stage: "汇总测试报告", level: "info", message: "聚合步骤结果、失败日志和趋势指标。" },
-  { progress: 100, stage: "质量门禁完成", level: "info", message: "门禁策略执行完成，状态已回写。" }
+  { progress: 10, stage: "锁定移动设备", level: "info", message: "按平台、OS、状态和设备过滤条件锁定 Android/iOS 设备。" },
+  { progress: 24, stage: "安装 App 构建包", level: "info", message: "下发 APK/IPA，执行安装、签名和包名校验。" },
+  { progress: 38, stage: "启动 Appium 会话", level: "info", message: "创建 UIAutomator2/XCUITest 会话并注入 desired capabilities。" },
+  { progress: 56, stage: "执行移动用例", level: "info", message: "执行点击、输入、权限弹窗、弱网和断言步骤。" },
+  { progress: 74, stage: "采集真机证据", level: "info", message: "采集截图、录屏、Appium log、device log 和 crash log。" },
+  { progress: 90, stage: "汇总兼容性矩阵", level: "info", message: "按设备、系统版本、App 版本聚合执行结果。" },
+  { progress: 100, stage: "移动质量门禁完成", level: "info", message: "按 P0、Crash、安装失败和设备通过率执行门禁决策。" }
 ];
 
 class HttpError extends Error {
@@ -82,6 +83,7 @@ function withWriteLock(mutator) {
   const next = writeQueue.then(async () => {
     const db = await readDb();
     const result = await mutator(db);
+    db.meta.updatedAt = new Date().toISOString();
     await writeDbAtomic(db);
     return result;
   });
@@ -91,15 +93,16 @@ function withWriteLock(mutator) {
 
 function normalizeDb(db) {
   db.projects ||= [];
+  db.devices ||= [];
+  db.apps ||= [];
   db.cases ||= [];
   db.suites ||= [];
   db.tasks ||= [];
   db.reports ||= [];
-  db.envs ||= [];
   db.integrations ||= [];
   db.logs ||= [];
   db.logs = db.logs.map(log => typeof log === "string" ? createLog("info", log) : log);
-  db.meta ||= {};
+  db.meta ||= { product: "Mobile App Test Hub" };
   db.meta.updatedAt ||= new Date().toISOString();
 }
 
@@ -108,9 +111,7 @@ async function readBody(req) {
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > bodyLimitBytes) {
-      throw new HttpError(413, "BODY_TOO_LARGE", "请求体超过 256KB 限制");
-    }
+    if (size > bodyLimitBytes) throw new HttpError(413, "BODY_TOO_LARGE", "请求体超过 256KB 限制");
     chunks.push(chunk);
   }
   if (chunks.length === 0) return {};
@@ -135,18 +136,12 @@ function nowLabel() {
 }
 
 function createLog(level, message, context = {}) {
-  return {
-    id: crypto.randomUUID(),
-    time: new Date().toISOString(),
-    level,
-    message,
-    ...context
-  };
+  return { id: crypto.randomUUID(), time: new Date().toISOString(), level, message, ...context };
 }
 
 function addLog(db, level, message, context = {}) {
   db.logs.push(createLog(level, message, context));
-  db.logs = db.logs.slice(-300);
+  db.logs = db.logs.slice(-500);
 }
 
 function nextId(prefix, collection, start = 1) {
@@ -181,7 +176,30 @@ function getStats(db) {
   const flaky = db.cases.filter(testCase => testCase.status === "flaky").length;
   const blocked = db.reports.filter(report => report.gate === "阻断").length;
   const running = db.tasks.filter(task => task.status === "running").length;
-  return { totalPass, totalFail, passRate, flaky, blocked, running };
+  const availableDevices = db.devices.filter(device => device.status === "available").length;
+  const androidDevices = db.devices.filter(device => device.platform === "Android").length;
+  const iosDevices = db.devices.filter(device => device.platform === "iOS").length;
+  return { totalPass, totalFail, passRate, flaky, blocked, running, availableDevices, androidDevices, iosDevices, appBuilds: db.apps.length };
+}
+
+function getCompatibilityMatrix(db) {
+  return db.devices.map(device => {
+    const relatedTasks = db.tasks.filter(task => Array.isArray(task.deviceIds) && task.deviceIds.includes(device.id));
+    const pass = relatedTasks.reduce((sum, task) => sum + Number(task.pass || 0), 0);
+    const fail = relatedTasks.reduce((sum, task) => sum + Number(task.fail || 0), 0);
+    return {
+      deviceId: device.id,
+      deviceName: device.name,
+      platform: device.platform,
+      osVersion: device.osVersion,
+      model: device.model,
+      status: device.status,
+      pass,
+      fail,
+      passRate: Math.round((pass / Math.max(1, pass + fail)) * 100),
+      lastRun: relatedTasks[0]?.id || null
+    };
+  });
 }
 
 function assertString(value, field, { min = 1, max = 120 } = {}) {
@@ -192,9 +210,7 @@ function assertString(value, field, { min = 1, max = 120 } = {}) {
 }
 
 function assertEnum(value, field, options) {
-  if (!options.includes(value)) {
-    throw new HttpError(400, "VALIDATION_ERROR", `${field} 必须是 ${options.join("/")} 之一`);
-  }
+  if (!options.includes(value)) throw new HttpError(400, "VALIDATION_ERROR", `${field} 必须是 ${options.join("/")} 之一`);
   return value;
 }
 
@@ -206,18 +222,31 @@ function assertNumber(value, field, { min = 0, max = 100 } = {}) {
   return number;
 }
 
+function assertArray(value, field, { optional = false } = {}) {
+  if (value === undefined && optional) return [];
+  if (!Array.isArray(value)) throw new HttpError(400, "VALIDATION_ERROR", `${field} 必须是数组`);
+  return value;
+}
+
 function createRunTask(db, payload) {
-  const suiteId = assertString(payload.suiteId || "S-001", "suiteId", { max: 40 });
+  const suiteId = assertString(payload.suiteId || "MS-001", "suiteId", { max: 40 });
   const suite = db.suites.find(item => item.id === suiteId);
-  if (!suite) throw new HttpError(400, "SUITE_NOT_FOUND", `测试套件不存在：${suiteId}`);
-  const env = assertString(payload.env || suite.env, "env", { max: 40 });
+  if (!suite) throw new HttpError(400, "SUITE_NOT_FOUND", `移动测试套件不存在：${suiteId}`);
+  const appId = assertString(payload.appId || db.apps[0]?.id, "appId", { max: 40 });
+  const app = db.apps.find(item => item.id === appId);
+  if (!app) throw new HttpError(400, "APP_NOT_FOUND", `App 构建包不存在：${appId}`);
   const trigger = assertEnum(payload.trigger || "手动", "trigger", ["手动", "定时", "Webhook", "CI/CD", "验证脚本"]);
+  const selectedDevices = selectDevices(db, suite, payload.deviceIds);
+  if (selectedDevices.length === 0) throw new HttpError(400, "NO_DEVICE_AVAILABLE", "没有可用设备匹配当前套件");
   const suiteCases = selectSuiteCases(db, suite);
   const task = {
     id: createRunId(db.tasks),
     name: payload.name ? assertString(payload.name, "name", { max: 80 }) : suite.name,
     suite: suite.id,
-    env,
+    appId: app.id,
+    appVersion: app.version,
+    packageName: app.packageName,
+    deviceIds: selectedDevices.map(device => device.id),
     status: "running",
     pass: 0,
     fail: 0,
@@ -225,24 +254,47 @@ function createRunTask(db, payload) {
     trigger,
     progress: 0,
     stage: "任务已入队",
-    runner: suite.name.includes("API") ? "api-runner" : "hybrid-runner",
-    gatePolicy: payload.gatePolicy || "P0 失败或通过率低于 95% 阻断",
-    caseSnapshot: suiteCases.map(item => ({ id: item.id, name: item.name, type: item.type, priority: item.priority, module: item.module })),
+    runner: "Appium Grid",
+    gatePolicy: payload.gatePolicy || "P0 失败、Crash、安装失败或设备通过率低于 90% 阻断",
+    caseSnapshot: suiteCases.map(item => ({ id: item.id, name: item.name, type: item.type, platform: item.platform, priority: item.priority, module: item.module })),
+    deviceSnapshot: selectedDevices.map(device => ({ id: device.id, name: device.name, platform: device.platform, osVersion: device.osVersion, model: device.model, runner: device.runner })),
     stepResults: [],
     version: 0,
     reportId: null,
     startedAt: nowLabel(),
     updatedAt: nowLabel()
   };
+  selectedDevices.forEach(device => {
+    device.status = "busy";
+    device.lockedBy = task.id;
+  });
   db.tasks.unshift(task);
-  addLog(db, "info", `${task.name} 已入队，环境 ${task.env}，触发方式 ${task.trigger}。`, { runId: task.id });
+  addLog(db, "info", `${task.name} 已入队，App ${app.name} ${app.version}，设备 ${selectedDevices.map(device => device.name).join("、")}。`, { runId: task.id, appId: app.id });
   return task;
 }
 
+function selectDevices(db, suite, requestedIds = undefined) {
+  const requested = assertArray(requestedIds, "deviceIds", { optional: true });
+  if (requested.length > 0) {
+    return requested.map(id => {
+      const device = db.devices.find(item => item.id === id);
+      if (!device) throw new HttpError(400, "DEVICE_NOT_FOUND", `设备不存在：${id}`);
+      if (device.status !== "available") throw new HttpError(409, "DEVICE_NOT_AVAILABLE", `设备不可用：${id}`);
+      return device;
+    });
+  }
+  const platforms = suite.platforms || ["Android", "iOS"];
+  const selected = [];
+  for (const platform of platforms) {
+    const device = db.devices.find(item => item.platform === platform && item.status === "available");
+    if (device) selected.push(device);
+  }
+  return selected;
+}
+
 function selectSuiteCases(db, suite) {
-  if (suite.id === "S-003") return db.cases.filter(item => item.type === "API").slice(0, 8);
-  if (suite.id === "S-002") return db.cases.slice(0, 12);
-  return db.cases.filter(item => item.priority === "P0").slice(0, 6);
+  const platforms = suite.platforms || ["Android", "iOS"];
+  return db.cases.filter(item => item.platform === "Both" || platforms.includes(item.platform)).slice(0, 12);
 }
 
 function advanceTask(db, task) {
@@ -254,60 +306,88 @@ function advanceTask(db, task) {
   task.stage = nextStage.stage;
   task.updatedAt = nowLabel();
   addLog(db, nextStage.level, nextStage.message, { runId: task.id });
-
+  if (task.progress === 38) {
+    task.deviceSnapshot.forEach(device => addLog(db, "info", `${device.name} 启动 ${device.runner} 会话。`, { runId: task.id, deviceId: device.id }));
+  }
   if (task.progress >= 100) finalizeTask(db, task);
   return task;
 }
 
 function finalizeTask(db, task) {
   if (task.reportId && db.reports.some(report => report.id === task.reportId)) return;
-  const suite = db.suites.find(item => item.id === task.suite);
-  const cases = task.caseSnapshot?.length ? task.caseSnapshot : selectSuiteCases(db, suite || db.suites[0]);
-  const shouldFail = shouldTaskFail(task, db);
-  const failedCaseCount = shouldFail ? Math.max(1, Math.min(2, cases.length)) : 0;
-  const failedIds = new Set(cases.slice(0, failedCaseCount).map(item => item.id));
-  const stepResults = cases.map((testCase, index) => {
-    const failed = failedIds.has(testCase.id);
+  const cases = task.caseSnapshot || [];
+  const devices = task.deviceSnapshot || [];
+  const deviceResults = devices.map((device, deviceIndex) => {
+    const compatibleCases = cases.filter(testCase => testCase.platform === "Both" || testCase.platform === device.platform);
+    const shouldFail = shouldDeviceFail(task, device, deviceIndex);
+    const failedCase = shouldFail ? compatibleCases.find(testCase => testCase.priority === "P0") || compatibleCases[0] : null;
+    const pass = compatibleCases.length - (failedCase ? 1 : 0);
+    const fail = failedCase ? 1 : 0;
     return {
-      caseId: testCase.id,
-      caseName: testCase.name,
-      type: testCase.type,
-      priority: testCase.priority,
-      status: failed ? "failed" : "passed",
-      durationMs: 320 + index * 137,
-      assertion: failed ? "关键断言失败或页面元素超时" : "断言通过",
-      evidence: failed ? {
-        screenshot: `artifacts/${task.id}/${testCase.id}.png`,
-        trace: `artifacts/${task.id}/${testCase.id}.zip`,
-        request: testCase.type === "API" ? "HTTP response code mismatch" : undefined
-      } : null
+      deviceId: device.id,
+      deviceName: device.name,
+      platform: device.platform,
+      osVersion: device.osVersion,
+      runner: device.runner,
+      status: fail > 0 ? "failed" : "passed",
+      pass,
+      fail,
+      durationMs: 210000 + deviceIndex * 64000,
+      failedCase
     };
   });
-  const pass = stepResults.filter(item => item.status === "passed").length;
-  const fail = stepResults.length - pass;
-  const passRate = Math.round((pass / Math.max(1, stepResults.length)) * 100);
-  const gateBlocked = fail > 0 || passRate < 95;
+  const failedCases = deviceResults.flatMap(result => result.failedCase ? [{
+    caseId: result.failedCase.id,
+    caseName: result.failedCase.name,
+    deviceId: result.deviceId,
+    deviceName: result.deviceName,
+    platform: result.platform,
+    status: "failed",
+    assertion: result.platform === "iOS" ? "XCUITest 等待元素超时或权限弹窗未处理" : "UIAutomator2 定位器未匹配或弱网断言失败",
+    evidence: {
+      screenshot: `artifacts/${task.id}/${result.deviceId}/${result.failedCase.id}.png`,
+      video: `artifacts/${task.id}/${result.deviceId}/session.mp4`,
+      appiumLog: `artifacts/${task.id}/${result.deviceId}/appium.log`,
+      deviceLog: `artifacts/${task.id}/${result.deviceId}/device.log`,
+      crashLog: result.platform === "Android" ? `artifacts/${task.id}/${result.deviceId}/crash.log` : null
+    }
+  }] : []);
+  const pass = deviceResults.reduce((sum, item) => sum + item.pass, 0);
+  const fail = deviceResults.reduce((sum, item) => sum + item.fail, 0);
+  const passRate = Math.round((pass / Math.max(1, pass + fail)) * 100);
+  const hasP0Failure = failedCases.some(item => cases.find(testCase => testCase.id === item.caseId)?.priority === "P0");
+  const gateBlocked = hasP0Failure || passRate < 90;
 
   task.status = gateBlocked ? "failed" : "passed";
   task.pass = pass;
   task.fail = fail;
-  task.duration = task.runner === "api-runner" ? "5m 18s" : gateBlocked ? "4m 06s" : "3m 12s";
-  task.stage = gateBlocked ? "执行完成：门禁阻断" : "执行完成：门禁放行";
-  task.stepResults = stepResults;
+  task.duration = `${Math.max(4, Math.ceil((pass + fail) * devices.length * 0.7))}m ${gateBlocked ? "42" : "18"}s`;
+  task.stage = gateBlocked ? "执行完成：移动门禁阻断" : "执行完成：移动门禁放行";
+  task.stepResults = deviceResults;
   task.completedAt = nowLabel();
+
+  db.devices.forEach(device => {
+    if (task.deviceIds.includes(device.id) && device.lockedBy === task.id) {
+      device.status = "available";
+      delete device.lockedBy;
+    }
+  });
 
   const report = {
     id: nextId("REP", db.reports),
     runId: task.id,
     task: task.name,
+    appId: task.appId,
+    appVersion: task.appVersion,
     result: gateBlocked ? "失败" : "通过",
     passRate,
-    flaky: stepResults.filter(item => item.status === "failed" && item.priority !== "P0").length,
+    flaky: failedCases.filter(item => cases.find(testCase => testCase.id === item.caseId)?.priority !== "P0").length,
     gate: gateBlocked ? "阻断" : "放行",
     gatePolicy: task.gatePolicy,
     created: "刚刚",
-    summary: gateBlocked ? `${task.name} 存在 ${fail} 个失败用例，质量门禁已阻断。` : `${task.name} 执行通过，质量门禁已放行。`,
-    failedCases: stepResults.filter(item => item.status === "failed"),
+    summary: gateBlocked ? `${task.name} 在 ${failedCases.length} 个设备/用例组合上失败，移动质量门禁已阻断。` : `${task.name} Android/iOS 设备矩阵通过，移动质量门禁已放行。`,
+    deviceResults: deviceResults.map(({ failedCase, ...result }) => result),
+    failedCases,
     evidence: {
       logQuery: `/api/logs?runId=${encodeURIComponent(task.id)}`,
       artifactsRoot: `artifacts/${task.id}/`
@@ -315,13 +395,14 @@ function finalizeTask(db, task) {
   };
   task.reportId = report.id;
   db.reports.unshift(report);
-  addLog(db, gateBlocked ? "error" : "info", gateBlocked ? `${task.name} 存在失败用例，报告 ${report.id} 已生成。` : `${task.name} 执行通过，报告 ${report.id} 已生成。`, { runId: task.id, reportId: report.id });
+  addLog(db, gateBlocked ? "error" : "info", gateBlocked ? `${task.name} 移动门禁阻断，报告 ${report.id} 已生成。` : `${task.name} 移动门禁放行，报告 ${report.id} 已生成。`, { runId: task.id, reportId: report.id });
 }
 
-function shouldTaskFail(task, db) {
-  if (task.suite === "S-003" || task.name.includes("API")) return false;
-  const sameSuiteFinished = db.tasks.filter(item => item.suite === task.suite && item.id !== task.id && item.status !== "running").length;
-  return sameSuiteFinished % 3 === 2;
+function shouldDeviceFail(task, device, deviceIndex) {
+  if (task.trigger === "验证脚本") return false;
+  if (task.suite === "MS-002" && device.platform === "Android" && deviceIndex === 0) return true;
+  const sameSuiteFinished = task.id ? Number(task.id.slice(-3)) : 0;
+  return sameSuiteFinished % 4 === 0 && device.platform === "iOS";
 }
 
 function applyQuery(items, url, searchableFields) {
@@ -329,9 +410,7 @@ function applyQuery(items, url, searchableFields) {
   const limit = Math.min(Number(url.searchParams.get("limit") || 100), 200);
   const offset = Math.max(Number(url.searchParams.get("offset") || 0), 0);
   let result = items;
-  if (query) {
-    result = result.filter(item => searchableFields.some(field => String(item[field] ?? "").toLowerCase().includes(query)));
-  }
+  if (query) result = result.filter(item => searchableFields.some(field => String(item[field] ?? "").toLowerCase().includes(query)));
   return result.slice(offset, offset + limit);
 }
 
@@ -339,12 +418,12 @@ async function handleApi(req, res, url) {
   const route = url.pathname;
 
   if (req.method === "GET" && route === "/api/health") {
-    return sendJson(res, 200, { ok: true, service: "AutoTest Hub", time: new Date().toISOString() });
+    return sendJson(res, 200, { ok: true, service: "Mobile App Test Hub", time: new Date().toISOString() });
   }
 
   if (req.method === "GET" && route === "/api/bootstrap") {
     const db = await readDb();
-    return sendJson(res, 200, { ...db, stats: getStats(db) });
+    return sendJson(res, 200, { ...db, stats: getStats(db), matrix: getCompatibilityMatrix(db) });
   }
 
   if (req.method === "GET" && route === "/api/stats") {
@@ -352,13 +431,19 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, getStats(db));
   }
 
+  if (req.method === "GET" && route === "/api/matrix") {
+    const db = await readDb();
+    return sendJson(res, 200, getCompatibilityMatrix(db));
+  }
+
   const listRoutes = {
     "/api/projects": ["projects", ["id", "name", "owner", "env", "status"]],
-    "/api/cases": ["cases", ["id", "name", "type", "module", "priority", "status"]],
-    "/api/suites": ["suites", ["id", "name", "trigger", "env", "last"]],
-    "/api/tasks": ["tasks", ["id", "name", "suite", "env", "status", "trigger"]],
-    "/api/reports": ["reports", ["id", "task", "result", "gate", "summary"]],
-    "/api/envs": ["envs", ["id", "name", "baseUrl", "status"]],
+    "/api/devices": ["devices", ["id", "name", "platform", "osVersion", "model", "manufacturer", "status", "udid"]],
+    "/api/apps": ["apps", ["id", "name", "platform", "packageType", "packageName", "version", "channel", "status"]],
+    "/api/cases": ["cases", ["id", "name", "type", "platform", "module", "priority", "status"]],
+    "/api/suites": ["suites", ["id", "name", "trigger", "deviceFilter", "last"]],
+    "/api/tasks": ["tasks", ["id", "name", "suite", "appId", "status", "trigger", "runner"]],
+    "/api/reports": ["reports", ["id", "task", "result", "gate", "summary", "appVersion"]],
     "/api/integrations": ["integrations", ["id", "name", "status", "gate"]]
   };
 
@@ -372,7 +457,7 @@ async function handleApi(req, res, url) {
     const db = await readDb();
     const runId = url.searchParams.get("runId");
     const logs = runId ? db.logs.filter(log => log.runId === runId) : db.logs;
-    return sendJson(res, 200, logs.slice(-100));
+    return sendJson(res, 200, logs.slice(-120));
   }
 
   const reportMatch = route.match(/^\/api\/reports\/([^/]+)$/);
@@ -388,56 +473,90 @@ async function handleApi(req, res, url) {
     const project = await withWriteLock(async db => {
       const item = {
         id: nextProjectId(db.projects),
-        name: assertString(body.name || "新业务项目", "name"),
-        owner: assertString(body.owner || "自动化测试组", "owner"),
-        env: assertString(body.env || "test", "env", { max: 40 }),
+        name: assertString(body.name || "新移动 App 项目", "name"),
+        owner: assertString(body.owner || "移动质量组", "owner"),
+        env: assertString(body.env || "staging", "env", { max: 40 }),
         health: assertNumber(body.health ?? 90, "health"),
         status: "active"
       };
       db.projects.unshift(item);
-      addLog(db, "info", `已创建项目 ${item.id}。`, { projectId: item.id });
+      addLog(db, "info", `已创建移动项目 ${item.id}。`, { projectId: item.id });
       return item;
     });
     return sendJson(res, 201, project);
+  }
+
+  if (req.method === "POST" && route === "/api/devices") {
+    const body = await readBody(req);
+    const device = await withWriteLock(async db => {
+      const platform = assertEnum(body.platform || "Android", "platform", ["Android", "iOS"]);
+      const item = {
+        id: nextId("DEV", db.devices),
+        name: assertString(body.name || (platform === "Android" ? "Android 真机" : "iPhone 真机"), "name"),
+        platform,
+        osVersion: assertString(body.osVersion || (platform === "Android" ? "14" : "17"), "osVersion", { max: 30 }),
+        model: assertString(body.model || "Demo Device", "model", { max: 80 }),
+        manufacturer: platform === "iOS" ? "Apple" : assertString(body.manufacturer || "Android OEM", "manufacturer", { max: 80 }),
+        resolution: assertString(body.resolution || "1080x2400", "resolution", { max: 40 }),
+        udid: assertString(body.udid || `${platform.toLowerCase()}-${Date.now()}`, "udid", { max: 120 }),
+        location: assertEnum(body.location || "local-lab", "location", ["local-lab", "cloud-device"]),
+        status: "available",
+        battery: assertNumber(body.battery ?? 90, "battery", { min: 0, max: 100 }),
+        network: assertString(body.network || "Wi-Fi", "network", { max: 40 }),
+        runner: platform === "iOS" ? "XCUITest" : "UIAutomator2"
+      };
+      db.devices.unshift(item);
+      addLog(db, "info", `已登记移动设备 ${item.id}。`, { deviceId: item.id });
+      return item;
+    });
+    return sendJson(res, 201, device);
+  }
+
+  if (req.method === "POST" && route === "/api/apps") {
+    const body = await readBody(req);
+    const app = await withWriteLock(async db => {
+      const platform = assertEnum(body.platform || "Android", "platform", ["Android", "iOS"]);
+      const item = {
+        id: nextId("APP", db.apps),
+        name: assertString(body.name || `${platform} App 构建包`, "name"),
+        platform,
+        packageType: assertEnum(body.packageType || (platform === "Android" ? "APK" : "IPA"), "packageType", platform === "Android" ? ["APK", "AAB"] : ["IPA"]),
+        packageName: assertString(body.packageName || "com.demo.app", "packageName", { max: 120 }),
+        version: assertString(body.version || "1.0.0", "version", { max: 40 }),
+        buildNumber: assertString(body.buildNumber || String(Date.now()).slice(-6), "buildNumber", { max: 40 }),
+        channel: assertString(body.channel || "staging", "channel", { max: 40 }),
+        artifactUrl: assertString(body.artifactUrl || `artifacts/apps/${platform.toLowerCase()}-${Date.now()}`, "artifactUrl", { max: 240 }),
+        uploadedBy: assertString(body.uploadedBy || "移动质量组", "uploadedBy", { max: 80 }),
+        uploadedAt: "刚刚",
+        status: "verified"
+      };
+      db.apps.unshift(item);
+      addLog(db, "info", `已上传 App 构建包 ${item.id}。`, { appId: item.id });
+      return item;
+    });
+    return sendJson(res, 201, app);
   }
 
   if (req.method === "POST" && route === "/api/cases") {
     const body = await readBody(req);
     const testCase = await withWriteLock(async db => {
       const item = {
-        id: nextId("TC", db.cases),
-        name: assertString(body.name || "新增自动化用例", "name"),
-        type: assertEnum(body.type || "API", "type", ["API", "Web"]),
+        id: nextId("MC", db.cases),
+        name: assertString(body.name || "新增移动 App 用例", "name"),
+        type: "MobileApp",
+        platform: assertEnum(body.platform || "Both", "platform", ["Android", "iOS", "Both"]),
         module: assertString(body.module || "演示模块", "module", { max: 60 }),
         priority: assertEnum(body.priority || "P1", "priority", ["P0", "P1", "P2"]),
         status: "ready",
         passRate: 100,
         updated: "刚刚",
-        steps: assertString(body.steps || "GET {{baseUrl}}/health\nAssert status = 200", "steps", { max: 2000 })
+        steps: assertString(body.steps || "Install app\nLaunch app\nAssert home page visible", "steps", { max: 2000 })
       };
       db.cases.unshift(item);
-      addLog(db, "info", `已创建用例 ${item.id}。`, { caseId: item.id });
+      addLog(db, "info", `已创建移动用例 ${item.id}。`, { caseId: item.id });
       return item;
     });
     return sendJson(res, 201, testCase);
-  }
-
-  if (req.method === "POST" && route === "/api/envs") {
-    const body = await readBody(req);
-    const env = await withWriteLock(async db => {
-      const item = {
-        id: nextId("ENV", db.envs),
-        name: assertString(body.name || "演示环境", "name"),
-        baseUrl: assertString(body.baseUrl || "https://demo.example.local", "baseUrl", { max: 200 }),
-        vars: assertNumber(body.vars ?? 8, "vars", { min: 0, max: 500 }),
-        secrets: assertNumber(body.secrets ?? 1, "secrets", { min: 0, max: 100 }),
-        status: assertEnum(body.status || "可用", "status", ["可用", "维护中"])
-      };
-      db.envs.unshift(item);
-      addLog(db, "info", `已创建环境 ${item.id}。`, { envId: item.id });
-      return item;
-    });
-    return sendJson(res, 201, env);
   }
 
   if (req.method === "POST" && route === "/api/runs") {
@@ -464,7 +583,7 @@ async function handleApi(req, res, url) {
       item.status = "flaky";
       item.passRate = Math.min(Number(item.passRate || 100), 82);
       item.updated = "刚刚";
-      addLog(db, "warn", `用例 ${item.id} 已标记为 flaky。`, { caseId: item.id });
+      addLog(db, "warn", `移动用例 ${item.id} 已标记为 flaky。`, { caseId: item.id });
       return item;
     });
     return sendJson(res, 200, testCase);
@@ -478,17 +597,10 @@ async function serveStatic(req, res, url) {
   const normalizedPath = path.normalize(requestedPath).replace(/^([/\\])+/, "");
   const filePath = path.join(publicDir, normalizedPath);
   const relative = path.relative(publicDir, filePath);
-
-  if (relative.startsWith("..") || path.isAbsolute(relative) || !existsSync(filePath)) {
-    return sendText(res, 404, "Not found");
-  }
-
+  if (relative.startsWith("..") || path.isAbsolute(relative) || !existsSync(filePath)) return sendText(res, 404, "Not found");
   const ext = path.extname(filePath).toLowerCase();
   const content = await readFile(filePath);
-  res.writeHead(200, {
-    "content-type": mimeTypes[ext] || "application/octet-stream",
-    "cache-control": "no-cache"
-  });
+  res.writeHead(200, { "content-type": mimeTypes[ext] || "application/octet-stream", "cache-control": "no-cache" });
   res.end(content);
 }
 
@@ -507,5 +619,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, () => {
-  console.log(`AutoTest Hub service running at http://localhost:${port}`);
+  console.log(`Mobile App Test Hub service running at http://localhost:${port}`);
 });

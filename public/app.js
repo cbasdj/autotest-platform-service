@@ -9,14 +9,15 @@ const state = {
 };
 
 const viewMeta = {
-  dashboard: ["质量看板", "从服务端读取数据，支持接口创建、任务执行和报告持久化。"],
-  projects: ["项目管理", "维护项目空间、成员边界、默认环境和质量状态。"],
-  cases: ["用例管理", "统一管理 API 与 Web 自动化用例，支持标签、优先级和稳定性指标。"],
-  suites: ["测试套件", "按业务链路、模块和优先级组合测试套件，供调度和流水线复用。"],
-  tasks: ["任务调度", "管理手动、定时、Webhook 与 CI/CD 触发的自动化执行任务。"],
-  reports: ["测试报告", "聚合通过率、失败用例、日志截图、flaky 与质量门禁结果。"],
-  envs: ["环境配置", "维护多环境 baseUrl、变量集、密钥引用和账号池。"],
-  cicd: ["CI/CD 集成", "对接流水线触发、回调状态和发布质量门禁策略。"]
+  dashboard: ["移动质量看板", "面向 Android/iOS App 的设备池、App 构建包、Appium 执行和证据报告。"],
+  devices: ["设备管理", "管理 Android/iOS 真机、模拟器、云真机、占用状态和 Runner 能力。"],
+  apps: ["App 构建包", "管理 APK/AAB/IPA、版本、包名、渠道、安装校验和上传记录。"],
+  cases: ["移动用例", "维护 Appium 移动用例，覆盖安装、启动、权限、弱网、升级和核心业务链路。"],
+  matrix: ["兼容性矩阵", "按机型、平台、OS 版本聚合移动测试覆盖率、失败热区和通过率。"],
+  tasks: ["执行任务", "选择 App 构建包、移动套件和设备矩阵后触发 Appium Grid 执行。"],
+  reports: ["报告中心", "查看设备维度结果、失败截图、录屏、Appium 日志、设备日志和 Crash 证据。"],
+  projects: ["项目空间", "维护移动 App 项目、负责人、默认环境和质量健康度。"],
+  cicd: ["CI/CD 集成", "对接 App 构建流水线，按 App 包、设备矩阵和移动门禁策略回写状态。"]
 };
 
 async function api(path, options = {}) {
@@ -48,9 +49,9 @@ function badge(text, type = "") {
 
 function statusBadge(value) {
   const normalized = String(value).toLowerCase();
-  if (["passed", "通过", "ready", "active", "connected", "可用", "放行"].includes(normalized)) return badge(value, "green");
-  if (["failed", "失败", "阻断", "error"].includes(normalized)) return badge(value, "red");
-  if (["flaky", "维护中", "running", "warn"].includes(normalized)) return badge(value, "yellow");
+  if (["passed", "通过", "ready", "active", "connected", "available", "verified", "可用", "放行"].includes(normalized)) return badge(value, "green");
+  if (["failed", "失败", "阻断", "error", "offline"].includes(normalized)) return badge(value, "red");
+  if (["flaky", "busy", "running", "warn", "维护中"].includes(normalized)) return badge(value, "yellow");
   return badge(value, "blue");
 }
 
@@ -70,13 +71,22 @@ function includesQuery(item, fields) {
 }
 
 function latestTask() {
-  return state.data.tasks[0] || { name: "暂无任务", env: "-", trigger: "-", progress: 0, stage: "空闲", status: "ready" };
+  return state.data.tasks[0] || { name: "暂无任务", deviceIds: [], trigger: "-", progress: 0, stage: "空闲", status: "ready" };
+}
+
+function deviceName(id) {
+  return state.data.devices.find(device => device.id === id)?.name || id;
+}
+
+function appName(id) {
+  const app = state.data.apps.find(item => item.id === id);
+  return app ? `${app.name} ${app.version}` : id;
 }
 
 function renderTaskTable(tasks) {
-  const filtered = tasks.filter(item => includesQuery(item, ["id", "name", "suite", "env", "status", "trigger"]));
-  return shellTable(["任务", "套件", "环境", "状态", "结果", "耗时", "触发"], filtered.map(item => `
-    <tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${escapeHtml(item.suite)}</td><td>${escapeHtml(item.env)}</td><td>${statusBadge(item.status)}</td><td>${Number(item.pass || 0)} 通过 / ${Number(item.fail || 0)} 失败</td><td>${escapeHtml(item.duration)}</td><td>${escapeHtml(item.trigger)}</td></tr>
+  const filtered = tasks.filter(item => includesQuery(item, ["id", "name", "suite", "appId", "status", "trigger", "runner"]));
+  return shellTable(["任务", "App", "设备", "状态", "结果", "耗时", "触发"], filtered.map(item => `
+    <tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)} · ${escapeHtml(item.runner || "Appium Grid")}</span></td><td>${escapeHtml(appName(item.appId))}</td><td>${(item.deviceIds || []).map(id => badge(deviceName(id), "blue")).join(" ")}</td><td>${statusBadge(item.status)}</td><td>${Number(item.pass || 0)} 通过 / ${Number(item.fail || 0)} 失败</td><td>${escapeHtml(item.duration)}</td><td>${escapeHtml(item.trigger)}</td></tr>
   `));
 }
 
@@ -94,17 +104,18 @@ function renderRunPanel() {
   const task = latestTask();
   return `
     <div class="card">
-      <div class="card-head"><div><h3>执行控制台</h3><p>通过后端 API 创建任务、推进执行进度并持久化报告。</p></div>${statusBadge(task.status)}</div>
+      <div class="card-head"><div><h3>Appium 执行控制台</h3><p>锁设备、安装包、启动 UIAutomator2/XCUITest、采集移动证据。</p></div>${statusBadge(task.status)}</div>
       <div class="card-body run-panel">
         <div class="run-status">
           <h4>${escapeHtml(task.stage || "空闲")}</h4>
-          <p>最近任务：${escapeHtml(task.name)} / ${escapeHtml(task.env)} / ${escapeHtml(task.trigger)}</p>
+          <p>最近任务：${escapeHtml(task.name)} / ${(task.deviceIds || []).map(deviceName).join("、") || "暂无设备"}</p>
           <div class="progress-wrap" style="margin-top:18px;"><div class="progress-bar" style="width:${Number(task.progress || 0)}%"></div></div>
           <p style="margin-top:10px;">进度 ${Number(task.progress || 0)}%</p>
         </div>
         <div class="top-actions" style="justify-content:flex-start;">
-          <button class="btn primary" data-action="run-smoke">执行冒烟测试</button>
-          <button class="btn" data-action="run-api">执行 API 套件</button>
+          <button class="btn primary" data-action="run-mobile-smoke">执行移动冒烟</button>
+          <button class="btn" data-action="run-android">Android 矩阵</button>
+          <button class="btn" data-action="run-ios">iOS 回归</button>
           <button class="btn warn" data-action="mark-flaky">标记 Flaky</button>
         </div>
         <div class="log-box">${renderLogs(state.data.logs)}</div>
@@ -114,14 +125,17 @@ function renderRunPanel() {
 }
 
 function formCard(type) {
-  if (type === "project") {
-    return `<div class="card"><div class="card-head"><div><h3>新建项目</h3><p>提交后写入服务端 JSON 数据。</p></div></div><div class="card-body"><form class="form-grid" data-form="project"><div class="field"><label>项目名称</label><input name="name" required value="新业务演示项目" /></div><div class="field"><label>负责人</label><input name="owner" required value="自动化测试组" /></div><div class="field"><label>默认环境</label><select name="env"><option>test</option><option>staging</option><option>pre</option></select></div><div class="field"><label>健康度</label><input name="health" type="number" min="0" max="100" value="90" /></div><button class="btn primary" type="submit">创建项目</button></form></div></div>`;
+  if (type === "device") {
+    return `<div class="card"><div class="card-head"><div><h3>登记设备</h3><p>登记本地真机或云真机能力。</p></div></div><div class="card-body"><form class="form-grid" data-form="device"><div class="field"><label>设备名称</label><input name="name" required value="新 Android 真机" /></div><div class="field"><label>平台</label><select name="platform"><option>Android</option><option>iOS</option></select></div><div class="field"><label>系统版本</label><input name="osVersion" value="14" /></div><div class="field"><label>型号</label><input name="model" value="Demo Device" /></div><div class="field"><label>UDID</label><input name="udid" value="demo-device-udid" /></div><div class="field"><label>位置</label><select name="location"><option>local-lab</option><option>cloud-device</option></select></div><button class="btn primary" type="submit">登记设备</button></form></div></div>`;
+  }
+  if (type === "app") {
+    return `<div class="card"><div class="card-head"><div><h3>上传 App 构建包</h3><p>MVP 用 URL/路径模拟 APK/IPA 制品。</p></div></div><div class="card-body"><form class="form-grid" data-form="app"><div class="field"><label>App 名称</label><input name="name" required value="移动电商 Android" /></div><div class="field"><label>平台</label><select name="platform"><option>Android</option><option>iOS</option></select></div><div class="field"><label>包类型</label><select name="packageType"><option>APK</option><option>AAB</option><option>IPA</option></select></div><div class="field"><label>包名 / Bundle ID</label><input name="packageName" value="com.demo.mall" /></div><div class="field"><label>版本</label><input name="version" value="2.9.0" /></div><div class="field"><label>制品路径</label><input name="artifactUrl" value="artifacts/apps/demo.apk" /></div><button class="btn primary" type="submit">上传构建包</button></form></div></div>`;
   }
   if (type === "case") {
-    return `<div class="card"><div class="card-head"><div><h3>新建用例</h3><p>支持 API/Web 类型和步骤定义。</p></div></div><div class="card-body"><form class="form-grid" data-form="case"><div class="field"><label>用例名称</label><input name="name" required value="新增服务端 API 用例" /></div><div class="field"><label>类型</label><select name="type"><option>API</option><option>Web</option></select></div><div class="field"><label>模块</label><input name="module" required value="演示模块" /></div><div class="field"><label>优先级</label><select name="priority"><option>P0</option><option selected>P1</option><option>P2</option></select></div><div class="field" style="grid-column:1/-1;"><label>步骤定义</label><textarea name="steps">GET {{baseUrl}}/health\nAssert status = 200</textarea></div><button class="btn primary" type="submit">创建用例</button></form></div></div>`;
+    return `<div class="card"><div class="card-head"><div><h3>新建移动用例</h3><p>描述 Appium 步骤、权限、弱网、安装升级等场景。</p></div></div><div class="card-body"><form class="form-grid" data-form="case"><div class="field"><label>用例名称</label><input name="name" required value="新增移动 App 用例" /></div><div class="field"><label>平台</label><select name="platform"><option>Both</option><option>Android</option><option>iOS</option></select></div><div class="field"><label>模块</label><input name="module" value="演示模块" /></div><div class="field"><label>优先级</label><select name="priority"><option>P0</option><option selected>P1</option><option>P2</option></select></div><div class="field" style="grid-column:1/-1;"><label>Appium 步骤</label><textarea name="steps">Install app\nLaunch app\nTap login\nAssert home page visible</textarea></div><button class="btn primary" type="submit">创建移动用例</button></form></div></div>`;
   }
-  if (type === "env") {
-    return `<div class="card"><div class="card-head"><div><h3>新增环境</h3><p>密钥仅保存引用，不保存明文。</p></div></div><div class="card-body"><form class="form-grid" data-form="env"><div class="field"><label>环境名称</label><input name="name" required value="演示环境" /></div><div class="field"><label>Base URL</label><input name="baseUrl" required value="https://demo.example.local" /></div><div class="field"><label>变量数</label><input name="vars" type="number" min="0" value="8" /></div><div class="field"><label>密钥引用数</label><input name="secrets" type="number" min="0" value="1" /></div><button class="btn primary" type="submit">创建环境</button></form></div></div>`;
+  if (type === "project") {
+    return `<div class="card"><div class="card-head"><div><h3>新建移动项目</h3><p>项目空间用于隔离 App、设备矩阵与报告。</p></div></div><div class="card-body"><form class="form-grid" data-form="project"><div class="field"><label>项目名称</label><input name="name" required value="新移动 App 项目" /></div><div class="field"><label>负责人</label><input name="owner" value="移动质量组" /></div><div class="field"><label>默认环境</label><select name="env"><option>staging</option><option>test</option><option>pre</option></select></div><div class="field"><label>健康度</label><input name="health" type="number" min="0" max="100" value="90" /></div><button class="btn primary" type="submit">创建项目</button></form></div></div>`;
   }
   return "";
 }
@@ -131,52 +145,57 @@ const views = {
     const stats = state.data.stats;
     return `
       <div class="grid cols-4">
-        ${metricCard("总通过率", `${stats.passRate}%`, "由服务端统计任务通过 / 失败数量")}
-        ${metricCard("失败用例", stats.totalFail, "用于判断回归风险和发布准入")}
-        ${metricCard("运行中任务", stats.running, "后端状态机推进中的任务数量")}
-        ${metricCard("门禁阻断", stats.blocked, "报告 gate=阻断 的累计数量")}
+        ${metricCard("移动通过率", `${stats.passRate}%`, "按设备 × 用例矩阵统计")}
+        ${metricCard("可用设备", stats.availableDevices, `Android ${stats.androidDevices} / iOS ${stats.iosDevices}`)}
+        ${metricCard("App 构建包", stats.appBuilds, "APK/AAB/IPA 制品已纳管")}
+        ${metricCard("移动门禁阻断", stats.blocked, "P0/Crash/安装失败/通过率门禁")}
       </div>
       <div class="grid main" style="margin-top:16px;">
-        <div class="card"><div class="card-head"><div><h3>最新执行任务</h3><p>任务来自后端 JSON 存储。</p></div><button class="btn primary" data-action="run-smoke">执行冒烟测试</button></div>${renderTaskTable(state.data.tasks)}</div>
-        <div class="run-panel">${renderRunPanel()}<div class="card"><div class="card-head"><div><h3>CI/CD 质量门禁</h3><p>模拟流水线触发、报告生成和状态回写。</p></div>${statusBadge(stats.blocked > 0 ? "阻断" : "放行")}</div><div class="card-body"><div class="pipeline"><div class="pipe-step"><strong>提交代码</strong><span>Git push / MR</span></div><div class="pipe-step"><strong>触发测试</strong><span>POST /api/runs</span></div><div class="pipe-step"><strong>状态推进</strong><span>服务端状态机</span></div><div class="pipe-step"><strong>生成报告</strong><span>结构化失败证据</span></div><div class="pipe-step"><strong>门禁决策</strong><span>放行 / 阻断</span></div></div></div></div></div>
+        <div class="card"><div class="card-head"><div><h3>最新移动执行任务</h3><p>任务由服务端锁定设备并推进 Appium 状态机。</p></div><button class="btn primary" data-action="run-mobile-smoke">执行移动冒烟</button></div>${renderTaskTable(state.data.tasks)}</div>
+        <div class="run-panel">${renderRunPanel()}<div class="card"><div class="card-head"><div><h3>移动测试链路</h3><p>从构建包到设备矩阵再到证据报告。</p></div></div><div class="card-body"><div class="pipeline"><div class="pipe-step"><strong>上传 App</strong><span>APK / AAB / IPA</span></div><div class="pipe-step"><strong>选择设备</strong><span>Android / iOS 真机池</span></div><div class="pipe-step"><strong>Appium 会话</strong><span>UIAutomator2 / XCUITest</span></div><div class="pipe-step"><strong>采集证据</strong><span>截图 / 录屏 / 日志</span></div><div class="pipe-step"><strong>门禁决策</strong><span>放行 / 阻断</span></div></div></div></div></div>
       </div>
     `;
   },
-  projects() {
-    const projects = state.data.projects.filter(item => includesQuery(item, ["id", "name", "owner", "env", "status"]));
-    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>项目列表</h3><p>项目空间是后续用例、套件、任务的主上下文。</p></div></div>${shellTable(["项目", "负责人", "默认环境", "健康度", "状态"], projects.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${escapeHtml(item.owner)}</td><td>${escapeHtml(item.env)}</td><td>${item.health}%</td><td>${statusBadge(item.status)}</td></tr>`))}</div>${formCard("project")}</div>`;
+  devices() {
+    const devices = state.data.devices.filter(item => includesQuery(item, ["id", "name", "platform", "osVersion", "model", "manufacturer", "status", "udid"]));
+    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>设备池</h3><p>展示真机、云真机、占用状态、电量、网络和 Runner。</p></div></div>${shellTable(["设备", "平台", "系统", "型号", "状态", "电量", "Runner"], devices.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)} · ${escapeHtml(item.udid)}</span></td><td>${badge(item.platform, item.platform === "iOS" ? "blue" : "green")}</td><td>${escapeHtml(item.osVersion)}</td><td>${escapeHtml(item.model)}</td><td>${statusBadge(item.status)}</td><td>${item.battery}% / ${escapeHtml(item.network)}</td><td>${escapeHtml(item.runner)}</td></tr>`))}</div>${formCard("device")}</div>`;
+  },
+  apps() {
+    const apps = state.data.apps.filter(item => includesQuery(item, ["id", "name", "platform", "packageType", "packageName", "version", "channel", "status"]));
+    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>App 构建包</h3><p>纳管移动制品，供 CI/CD 和测试任务选择。</p></div></div>${shellTable(["构建包", "平台", "类型", "包名", "版本", "渠道", "状态"], apps.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)} · ${escapeHtml(item.artifactUrl)}</span></td><td>${badge(item.platform, item.platform === "iOS" ? "blue" : "green")}</td><td>${escapeHtml(item.packageType)}</td><td>${escapeHtml(item.packageName)}</td><td>${escapeHtml(item.version)} (${escapeHtml(item.buildNumber)})</td><td>${escapeHtml(item.channel)}</td><td>${statusBadge(item.status)}</td></tr>`))}</div>${formCard("app")}</div>`;
   },
   cases() {
-    const tabs = ["all", "API", "Web", "flaky"];
-    const labels = { all: "全部", API: "API 用例", Web: "Web 用例", flaky: "Flaky" };
-    const cases = state.data.cases.filter(item => (state.activeCaseType === "all" || item.type === state.activeCaseType || item.status === state.activeCaseType) && includesQuery(item, ["id", "name", "type", "module", "priority", "status"]));
-    return `<div class="tabs">${tabs.map(item => `<button class="tab ${state.activeCaseType === item ? "active" : ""}" data-case-tab="${item}">${labels[item]}</button>`).join("")}</div><div class="grid main"><div class="card"><div class="card-head"><div><h3>自动化用例</h3><p>支持服务端创建和 flaky 状态更新。</p></div></div>${shellTable(["用例", "类型", "模块", "优先级", "稳定性", "最近更新"], cases.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${badge(item.type, item.type === "API" ? "blue" : "green")}</td><td>${escapeHtml(item.module)}</td><td>${badge(item.priority, item.priority === "P0" ? "red" : "yellow")}</td><td>${item.passRate}% ${statusBadge(item.status)}</td><td>${escapeHtml(item.updated)}</td></tr>`))}</div>${formCard("case")}</div>`;
+    const tabs = ["all", "Android", "iOS", "Both", "flaky"];
+    const labels = { all: "全部", Android: "Android", iOS: "iOS", Both: "双端", flaky: "Flaky" };
+    const cases = state.data.cases.filter(item => (state.activeCaseType === "all" || item.platform === state.activeCaseType || item.status === state.activeCaseType) && includesQuery(item, ["id", "name", "platform", "module", "priority", "status"]));
+    return `<div class="tabs">${tabs.map(item => `<button class="tab ${state.activeCaseType === item ? "active" : ""}" data-case-tab="${item}">${labels[item]}</button>`).join("")}</div><div class="grid main"><div class="card"><div class="card-head"><div><h3>移动 App 用例</h3><p>覆盖安装、启动、权限、弱网、升级和业务链路。</p></div></div>${shellTable(["用例", "平台", "模块", "优先级", "稳定性", "最近更新"], cases.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)} · ${escapeHtml(item.type)}</span></td><td>${badge(item.platform, item.platform === "iOS" ? "blue" : item.platform === "Android" ? "green" : "")}</td><td>${escapeHtml(item.module)}</td><td>${badge(item.priority, item.priority === "P0" ? "red" : "yellow")}</td><td>${item.passRate}% ${statusBadge(item.status)}</td><td>${escapeHtml(item.updated)}</td></tr>`))}</div>${formCard("case")}</div>`;
   },
-  suites() {
-    const suites = state.data.suites.filter(item => includesQuery(item, ["id", "name", "trigger", "env", "last"]));
-    return `<div class="card"><div class="card-head"><div><h3>测试套件</h3><p>套件是调度任务和 CI/CD 的执行单位。</p></div><button class="btn primary" data-action="run-smoke">运行 P0 冒烟回归</button></div>${shellTable(["套件", "范围", "触发方式", "环境", "最近结果", "通过率"], suites.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${escapeHtml(item.scope)}</td><td>${escapeHtml(item.trigger)}</td><td>${escapeHtml(item.env)}</td><td>${statusBadge(item.last)}</td><td>${item.passRate}%</td></tr>`))}</div>`;
+  matrix() {
+    const matrix = state.data.matrix.filter(item => includesQuery(item, ["deviceId", "deviceName", "platform", "osVersion", "model", "status"]));
+    return `<div class="card"><div class="card-head"><div><h3>兼容性矩阵</h3><p>按设备维度聚合通过率、覆盖与最近任务。</p></div><button class="btn primary" data-action="run-mobile-smoke">执行矩阵冒烟</button></div>${shellTable(["设备", "平台", "OS", "型号", "状态", "通过率", "最近任务"], matrix.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.deviceName)}</strong><span>${escapeHtml(item.deviceId)}</span></td><td>${badge(item.platform, item.platform === "iOS" ? "blue" : "green")}</td><td>${escapeHtml(item.osVersion)}</td><td>${escapeHtml(item.model)}</td><td>${statusBadge(item.status)}</td><td>${item.passRate}% (${item.pass}/${item.fail})</td><td>${escapeHtml(item.lastRun || "暂无")}</td></tr>`))}</div>`;
   },
   tasks() {
-    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>任务调度列表</h3><p>任务状态由服务端状态机推进，完成后生成结构化报告。</p></div><button class="btn primary" data-action="run-smoke">立即执行</button></div>${renderTaskTable(state.data.tasks)}</div>${renderRunPanel()}</div>`;
+    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>移动执行任务</h3><p>任务会选择构建包、锁定设备并采集真机证据。</p></div><button class="btn primary" data-action="run-mobile-smoke">立即执行</button></div>${renderTaskTable(state.data.tasks)}</div>${renderRunPanel()}</div>`;
   },
   reports() {
-    const reports = state.data.reports.filter(item => includesQuery(item, ["id", "task", "result", "gate", "summary"]));
+    const reports = state.data.reports.filter(item => includesQuery(item, ["id", "task", "result", "gate", "summary", "appVersion"]));
     const selected = state.data.reports.find(item => item.id === state.selectedReportId) || reports[0];
-    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>测试报告</h3><p>报告包含失败用例、证据路径、门禁策略。</p></div><button class="btn" data-action="refresh">刷新报告</button></div>${shellTable(["报告", "任务", "结果", "通过率", "Flaky", "门禁", "操作"], reports.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.id)}</strong><span>${escapeHtml(item.summary)}</span></td><td>${escapeHtml(item.task)}</td><td>${statusBadge(item.result)}</td><td>${item.passRate}%</td><td>${item.flaky}</td><td>${statusBadge(item.gate)}</td><td><button class="btn" data-report-id="${escapeHtml(item.id)}">查看详情</button></td></tr>`))}</div>${renderReportDetail(selected)}</div>`;
+    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>移动报告中心</h3><p>报告包含设备结果、失败证据、录屏、日志和 Crash 信息。</p></div><button class="btn" data-action="refresh">刷新报告</button></div>${shellTable(["报告", "任务", "App", "结果", "通过率", "门禁", "操作"], reports.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.id)}</strong><span>${escapeHtml(item.summary)}</span></td><td>${escapeHtml(item.task)}</td><td>${escapeHtml(item.appVersion || "-")}</td><td>${statusBadge(item.result)}</td><td>${item.passRate}%</td><td>${statusBadge(item.gate)}</td><td><button class="btn" data-report-id="${escapeHtml(item.id)}">查看详情</button></td></tr>`))}</div>${renderReportDetail(selected)}</div>`;
   },
-  envs() {
-    const envs = state.data.envs.filter(item => includesQuery(item, ["id", "name", "baseUrl", "status"]));
-    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>环境配置</h3><p>环境变量与密钥引用由服务端持久化。</p></div></div>${shellTable(["环境", "Base URL", "变量", "密钥引用", "状态"], envs.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${escapeHtml(item.baseUrl)}</td><td>${item.vars}</td><td>${item.secrets}</td><td>${statusBadge(item.status)}</td></tr>`))}</div>${formCard("env")}</div>`;
+  projects() {
+    const projects = state.data.projects.filter(item => includesQuery(item, ["id", "name", "owner", "env", "status"]));
+    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>移动项目空间</h3><p>项目空间用于隔离 App、设备矩阵和报告。</p></div></div>${shellTable(["项目", "负责人", "默认环境", "健康度", "状态"], projects.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${escapeHtml(item.owner)}</td><td>${escapeHtml(item.env)}</td><td>${item.health}%</td><td>${statusBadge(item.status)}</td></tr>`))}</div>${formCard("project")}</div>`;
   },
   cicd() {
-    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>流水线集成</h3><p>POST /api/runs 可作为流水线触发入口。</p></div><button class="btn primary" data-action="run-ci">模拟 CI 触发</button></div>${shellTable(["集成", "连接状态", "门禁策略", "回调"], state.data.integrations.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${statusBadge(item.status)}</td><td>${escapeHtml(item.gate)}</td><td>${escapeHtml(item.callback)}</td></tr>`))}</div><div class="card"><div class="card-head"><div><h3>接入示例</h3><p>真实流水线可直接调用服务接口。</p></div></div><div class="card-body"><div class="log-box">curl -X POST http://localhost:8787/api/runs<br />  -H "content-type: application/json"<br />  -d '{"suiteId":"S-001","env":"staging","trigger":"CI/CD"}'</div></div></div></div>`;
+    return `<div class="grid main"><div class="card"><div class="card-head"><div><h3>移动 CI/CD 集成</h3><p>App 构建流水线可传 appId、suiteId、deviceIds 触发移动测试。</p></div><button class="btn primary" data-action="run-ci">模拟 CI 触发</button></div>${shellTable(["集成", "连接状态", "移动门禁策略", "回调"], state.data.integrations.map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.id)}</span></td><td>${statusBadge(item.status)}</td><td>${escapeHtml(item.gate)}</td><td>${escapeHtml(item.callback)}</td></tr>`))}</div><div class="card"><div class="card-head"><div><h3>接入示例</h3><p>真实流水线可直接调用服务接口。</p></div></div><div class="card-body"><div class="log-box">curl -X POST http://localhost:8787/api/runs<br />  -H "content-type: application/json"<br />  -d '{"suiteId":"MS-001","appId":"APP-001","deviceIds":["DEV-001","DEV-003"],"trigger":"CI/CD"}'</div></div></div></div>`;
   }
 };
 
 function renderReportDetail(report) {
-  if (!report) return `<div class="card"><div class="card-head"><div><h3>报告详情</h3><p>暂无报告。</p></div></div><div class="card-body"><div class="empty">执行一次任务后会生成报告详情</div></div></div>`;
-  const failedRows = (report.failedCases || []).map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.caseName)}</strong><span>${escapeHtml(item.caseId)}</span></td><td>${badge(item.type)}</td><td>${badge(item.priority, item.priority === "P0" ? "red" : "yellow")}</td><td>${statusBadge(item.status)}</td><td>${escapeHtml(item.assertion)}</td></tr>`);
-  return `<div class="card"><div class="card-head"><div><h3>报告详情：${escapeHtml(report.id)}</h3><p>${escapeHtml(report.summary)}</p></div>${statusBadge(report.gate)}</div><div class="card-body"><p><strong>门禁策略：</strong>${escapeHtml(report.gatePolicy || "P0 失败或通过率低于 95% 阻断")}</p><p><strong>证据路径：</strong>${escapeHtml(report.evidence?.artifactsRoot || "暂无")}</p><div style="margin-top:14px;">${shellTable(["失败用例", "类型", "优先级", "状态", "失败依据"], failedRows)}</div><div class="log-box" style="margin-top:14px;">${renderLogs(state.data.logs, report.runId)}</div></div></div>`;
+  if (!report) return `<div class="card"><div class="card-head"><div><h3>报告详情</h3><p>暂无报告。</p></div></div><div class="card-body"><div class="empty">执行一次移动任务后会生成报告详情</div></div></div>`;
+  const failedRows = (report.failedCases || []).map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.caseName)}</strong><span>${escapeHtml(item.caseId)}</span></td><td>${badge(item.platform)}</td><td>${escapeHtml(item.deviceName)}</td><td>${statusBadge(item.status)}</td><td>${escapeHtml(item.assertion)}</td></tr>`);
+  const deviceRows = (report.deviceResults || []).map(item => `<tr><td class="name-cell"><strong>${escapeHtml(item.deviceName)}</strong><span>${escapeHtml(item.deviceId)} · ${escapeHtml(item.runner)}</span></td><td>${badge(item.platform)}</td><td>${escapeHtml(item.osVersion)}</td><td>${statusBadge(item.status)}</td><td>${item.pass} / ${item.fail}</td></tr>`);
+  return `<div class="card"><div class="card-head"><div><h3>报告详情：${escapeHtml(report.id)}</h3><p>${escapeHtml(report.summary)}</p></div>${statusBadge(report.gate)}</div><div class="card-body"><p><strong>移动门禁：</strong>${escapeHtml(report.gatePolicy || "P0 失败或设备通过率低于 90% 阻断")}</p><p><strong>证据根目录：</strong>${escapeHtml(report.evidence?.artifactsRoot || "暂无")}</p><div style="margin-top:14px;">${shellTable(["设备", "平台", "OS", "状态", "通过/失败"], deviceRows)}</div><div style="margin-top:14px;">${shellTable(["失败用例", "平台", "设备", "状态", "失败依据"], failedRows)}</div><div class="log-box" style="margin-top:14px;">${renderLogs(state.data.logs, report.runId)}</div></div></div>`;
 }
 
 function render() {
@@ -209,8 +228,9 @@ async function handleFormSubmit(event) {
   const payload = Object.fromEntries(new FormData(form).entries());
   try {
     if (form.dataset.form === "project") await api("/api/projects", { method: "POST", body: payload });
+    if (form.dataset.form === "device") await api("/api/devices", { method: "POST", body: payload });
+    if (form.dataset.form === "app") await api("/api/apps", { method: "POST", body: payload });
     if (form.dataset.form === "case") await api("/api/cases", { method: "POST", body: payload });
-    if (form.dataset.form === "env") await api("/api/envs", { method: "POST", body: payload });
     await loadData();
     toast("表单已提交并持久化。 ");
   } catch (error) {
@@ -220,12 +240,13 @@ async function handleFormSubmit(event) {
 
 async function handleAction(action) {
   try {
-    if (action === "run-smoke") await startRun({ suiteId: "S-001", env: "staging", trigger: "手动" });
-    if (action === "run-api") await startRun({ suiteId: "S-003", env: "pre", trigger: "手动" });
-    if (action === "run-ci") await startRun({ suiteId: "S-001", env: "staging", trigger: "CI/CD" });
+    if (action === "run-mobile-smoke") await startRun({ suiteId: "MS-001", appId: state.data.apps[0]?.id, trigger: "手动" });
+    if (action === "run-android") await startRun({ suiteId: "MS-002", appId: state.data.apps.find(app => app.platform === "Android")?.id, trigger: "手动" });
+    if (action === "run-ios") await startRun({ suiteId: "MS-003", appId: state.data.apps.find(app => app.platform === "iOS")?.id, trigger: "手动" });
+    if (action === "run-ci") await startRun({ suiteId: "MS-001", appId: state.data.apps[0]?.id, trigger: "CI/CD" });
     if (action === "mark-flaky") await markFirstReadyCaseFlaky();
     if (action === "refresh") await loadData();
-    if (!["run-smoke", "run-api", "run-ci", "refresh"].includes(action)) {
+    if (!["run-mobile-smoke", "run-android", "run-ios", "run-ci", "refresh"].includes(action)) {
       await loadData();
       toast("操作已写入服务端数据。 ");
     }
@@ -236,12 +257,12 @@ async function handleAction(action) {
 
 async function startRun(payload) {
   if (state.currentRunId) {
-    toast("已有任务正在执行，请等待完成。 ");
+    toast("已有移动任务正在执行，请等待完成。 ");
     return;
   }
   const task = await api("/api/runs", { method: "POST", body: payload });
   state.currentRunId = task.id;
-  toast("任务已创建，开始由服务端推进执行。 ");
+  toast("移动任务已创建，正在锁定设备并启动 Appium。 ");
   await loadData();
   clearInterval(state.runTimer);
   state.runTimer = setInterval(async () => {
@@ -252,7 +273,7 @@ async function startRun(payload) {
         clearInterval(state.runTimer);
         state.currentRunId = null;
         state.selectedReportId = updated.reportId;
-        toast(updated.status === "passed" ? "执行完成：门禁放行。" : "执行完成：门禁阻断。 ");
+        toast(updated.status === "passed" ? "移动执行完成：门禁放行。" : "移动执行完成：门禁阻断。 ");
       }
     } catch (error) {
       clearInterval(state.runTimer);
@@ -265,7 +286,7 @@ async function startRun(payload) {
 async function markFirstReadyCaseFlaky() {
   const target = state.data.cases.find(item => item.status !== "flaky");
   if (!target) {
-    toast("当前没有可标记的用例。 ");
+    toast("当前没有可标记的移动用例。 ");
     return;
   }
   await api(`/api/cases/${encodeURIComponent(target.id)}/flaky`, { method: "POST" });
@@ -286,10 +307,10 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
   });
 });
 
-document.getElementById("quickRunBtn").addEventListener("click", () => handleAction("run-smoke"));
+document.getElementById("quickRunBtn").addEventListener("click", () => handleAction("run-mobile-smoke"));
 document.getElementById("refreshBtn").addEventListener("click", async () => {
   await loadData();
-  toast("已刷新服务端数据。 ");
+  toast("已刷新移动测试平台数据。 ");
 });
 document.getElementById("globalSearch").addEventListener("input", event => {
   state.query = event.target.value.trim();

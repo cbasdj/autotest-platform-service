@@ -1,622 +1,606 @@
 {
   "projects": [
     {
-      "id": "P-1004",
-      "name": "验证项目",
+      "id": "P-1003",
+      "name": "验证移动项目",
       "owner": "验证脚本",
-      "env": "test",
-      "health": 91,
-      "status": "active"
-    },
-    {
-      "id": "P-1001",
-      "name": "电商交易平台",
-      "owner": "质量平台组",
       "env": "staging",
       "health": 92,
       "status": "active"
     },
     {
-      "id": "P-1002",
-      "name": "会员增长系统",
-      "owner": "增长研发组",
-      "env": "test",
-      "health": 87,
+      "id": "P-1001",
+      "name": "移动电商 App",
+      "owner": "移动质量组",
+      "env": "staging",
+      "health": 91,
       "status": "active"
     },
     {
-      "id": "P-1003",
-      "name": "开放 API 网关",
-      "owner": "架构组",
-      "env": "pre",
-      "health": 95,
+      "id": "P-1002",
+      "name": "会员增长 App",
+      "owner": "增长测试组",
+      "env": "test",
+      "health": 87,
       "status": "active"
+    }
+  ],
+  "devices": [
+    {
+      "id": "DEV-005",
+      "name": "验证 Android 设备",
+      "platform": "Android",
+      "osVersion": "14",
+      "model": "Verify Phone",
+      "manufacturer": "Android OEM",
+      "resolution": "1080x2400",
+      "udid": "verify-android-1782530667213",
+      "location": "local-lab",
+      "status": "available",
+      "battery": 90,
+      "network": "Wi-Fi",
+      "runner": "UIAutomator2"
+    },
+    {
+      "id": "DEV-001",
+      "name": "Pixel 7",
+      "platform": "Android",
+      "osVersion": "14",
+      "model": "Pixel 7",
+      "manufacturer": "Google",
+      "resolution": "1080x2400",
+      "udid": "android-pixel7-001",
+      "location": "local-lab",
+      "status": "available",
+      "battery": 86,
+      "network": "Wi-Fi",
+      "runner": "UIAutomator2"
+    },
+    {
+      "id": "DEV-002",
+      "name": "Galaxy S23",
+      "platform": "Android",
+      "osVersion": "13",
+      "model": "SM-S9110",
+      "manufacturer": "Samsung",
+      "resolution": "1080x2340",
+      "udid": "android-s23-002",
+      "location": "cloud-device",
+      "status": "available",
+      "battery": 74,
+      "network": "5G",
+      "runner": "UIAutomator2"
+    },
+    {
+      "id": "DEV-003",
+      "name": "iPhone 14",
+      "platform": "iOS",
+      "osVersion": "17.2",
+      "model": "iPhone 14",
+      "manufacturer": "Apple",
+      "resolution": "1170x2532",
+      "udid": "ios-iphone14-003",
+      "location": "local-lab",
+      "status": "available",
+      "battery": 92,
+      "network": "Wi-Fi",
+      "runner": "XCUITest"
+    },
+    {
+      "id": "DEV-004",
+      "name": "iPhone SE 3",
+      "platform": "iOS",
+      "osVersion": "16.7",
+      "model": "iPhone SE 3",
+      "manufacturer": "Apple",
+      "resolution": "750x1334",
+      "udid": "ios-iphonese-004",
+      "location": "cloud-device",
+      "status": "busy",
+      "battery": 63,
+      "network": "Wi-Fi",
+      "runner": "XCUITest"
+    }
+  ],
+  "apps": [
+    {
+      "id": "APP-003",
+      "name": "验证 Android App",
+      "platform": "Android",
+      "packageType": "APK",
+      "packageName": "com.verify.app",
+      "version": "1.0.0",
+      "buildNumber": "667246",
+      "channel": "staging",
+      "artifactUrl": "artifacts/apps/verify.apk",
+      "uploadedBy": "移动质量组",
+      "uploadedAt": "刚刚",
+      "status": "verified"
+    },
+    {
+      "id": "APP-001",
+      "name": "移动电商 Android",
+      "platform": "Android",
+      "packageType": "APK",
+      "packageName": "com.demo.mall",
+      "version": "2.8.0",
+      "buildNumber": "280064",
+      "channel": "staging",
+      "artifactUrl": "artifacts/apps/mall-android-2.8.0.apk",
+      "uploadedBy": "移动质量组",
+      "uploadedAt": "今天 09:20",
+      "status": "verified"
+    },
+    {
+      "id": "APP-002",
+      "name": "移动电商 iOS",
+      "platform": "iOS",
+      "packageType": "IPA",
+      "packageName": "com.demo.mall.ios",
+      "version": "2.8.0",
+      "buildNumber": "280061",
+      "channel": "staging",
+      "artifactUrl": "artifacts/apps/mall-ios-2.8.0.ipa",
+      "uploadedBy": "移动质量组",
+      "uploadedAt": "今天 09:35",
+      "status": "verified"
     }
   ],
   "cases": [
     {
-      "id": "TC-009",
-      "name": "验证 API 用例",
-      "type": "API",
+      "id": "MC-006",
+      "name": "验证移动登录用例",
+      "type": "MobileApp",
+      "platform": "Android",
       "module": "验证",
       "priority": "P1",
       "status": "flaky",
       "passRate": 82,
       "updated": "刚刚",
-      "steps": "GET /api/health\nAssert ok = true"
+      "steps": "Install app\nLaunch app\nAssert home visible"
     },
     {
-      "id": "TC-008",
-      "name": "新增服务端 API 用例",
-      "type": "API",
-      "module": "演示模块",
-      "priority": "P1",
-      "status": "ready",
-      "passRate": 100,
-      "updated": "刚刚",
-      "steps": "GET {{baseUrl}}/health\nAssert status = 200"
-    },
-    {
-      "id": "TC-007",
-      "name": "新增服务端 API 用例",
-      "type": "API",
-      "module": "演示模块",
-      "priority": "P1",
-      "status": "ready",
-      "passRate": 100,
-      "updated": "刚刚",
-      "steps": "GET {{baseUrl}}/health\nAssert status = 200"
-    },
-    {
-      "id": "TC-001",
-      "name": "登录接口返回 token",
-      "type": "API",
+      "id": "MC-001",
+      "name": "App 首次启动与登录",
+      "type": "MobileApp",
+      "platform": "Both",
       "module": "账号",
       "priority": "P0",
       "status": "ready",
-      "passRate": 99,
+      "passRate": 98,
       "updated": "今天 09:12",
-      "steps": "POST {{baseUrl}}/api/login\nAssert status = 200\nExtract token = $.data.token"
+      "steps": "Install app\nLaunch app\nTap login\nInput account\nAssert home page visible"
     },
     {
-      "id": "TC-002",
-      "name": "购物车添加商品",
-      "type": "Web",
+      "id": "MC-002",
+      "name": "商品详情加入购物车",
+      "type": "MobileApp",
+      "platform": "Both",
       "module": "交易",
       "priority": "P0",
       "status": "ready",
       "passRate": 96,
       "updated": "今天 10:08",
-      "steps": "Open /cart\nClick add item\nAssert cart count +1"
+      "steps": "Search product\nOpen detail\nTap add cart\nAssert cart badge +1"
     },
     {
-      "id": "TC-003",
-      "name": "订单创建接口幂等校验",
-      "type": "API",
+      "id": "MC-003",
+      "name": "iOS 权限弹窗处理",
+      "type": "MobileApp",
+      "platform": "iOS",
+      "module": "权限",
+      "priority": "P1",
+      "status": "ready",
+      "passRate": 93,
+      "updated": "昨天 18:22",
+      "steps": "Launch app\nTrigger location permission\nTap allow once\nAssert location enabled"
+    },
+    {
+      "id": "MC-004",
+      "name": "Android 安装升级保留登录态",
+      "type": "MobileApp",
+      "platform": "Android",
+      "module": "升级",
+      "priority": "P1",
+      "status": "flaky",
+      "passRate": 82,
+      "updated": "昨天 16:40",
+      "steps": "Install old build\nLogin\nUpgrade app\nAssert token remains valid"
+    },
+    {
+      "id": "MC-005",
+      "name": "弱网下订单提交",
+      "type": "MobileApp",
+      "platform": "Both",
       "module": "订单",
       "priority": "P0",
       "status": "ready",
-      "passRate": 94,
-      "updated": "昨天 18:22",
-      "steps": "POST /api/orders with idempotency-key\nAssert duplicated request returns same orderId"
-    },
-    {
-      "id": "TC-004",
-      "name": "优惠券领取页面流程",
-      "type": "Web",
-      "module": "营销",
-      "priority": "P1",
-      "status": "flaky",
-      "passRate": 78,
-      "updated": "昨天 16:40",
-      "steps": "Open campaign page\nClick receive coupon\nAssert coupon appears"
-    },
-    {
-      "id": "TC-005",
-      "name": "库存扣减接口异常场景",
-      "type": "API",
-      "module": "库存",
-      "priority": "P1",
-      "status": "ready",
       "passRate": 91,
       "updated": "周三 11:33",
-      "steps": "POST /api/stock/deduct\nAssert insufficient stock error"
-    },
-    {
-      "id": "TC-006",
-      "name": "支付成功页订单状态展示",
-      "type": "Web",
-      "module": "支付",
-      "priority": "P0",
-      "status": "ready",
-      "passRate": 97,
-      "updated": "周三 15:21",
-      "steps": "Open payment success page\nAssert order status is paid"
+      "steps": "Set network profile 3G\nSubmit order\nAssert retry toast and final success"
     }
   ],
   "suites": [
     {
-      "id": "S-001",
-      "name": "P0 冒烟回归",
-      "scope": "12 个用例",
+      "id": "MS-001",
+      "name": "移动 P0 冒烟回归",
+      "scope": "5 个移动用例",
       "trigger": "CI + 手动",
-      "env": "staging",
+      "platforms": [
+        "Android",
+        "iOS"
+      ],
+      "deviceFilter": "available Android/iOS flagship",
       "last": "通过",
       "passRate": 96
     },
     {
-      "id": "S-002",
-      "name": "交易链路全量回归",
-      "scope": "48 个用例",
+      "id": "MS-002",
+      "name": "Android 兼容性矩阵",
+      "scope": "Android P0/P1 用例",
       "trigger": "每日 02:00",
-      "env": "test",
+      "platforms": [
+        "Android"
+      ],
+      "deviceFilter": "Android 13+",
       "last": "失败",
       "passRate": 88
     },
     {
-      "id": "S-003",
-      "name": "开放 API 契约测试",
-      "scope": "36 个用例",
+      "id": "MS-003",
+      "name": "iOS 发布准入回归",
+      "scope": "iOS P0/P1 用例",
       "trigger": "Webhook",
-      "env": "pre",
+      "platforms": [
+        "iOS"
+      ],
+      "deviceFilter": "iOS 16+",
       "last": "通过",
-      "passRate": 98
+      "passRate": 97
     }
   ],
   "tasks": [
     {
-      "id": "R-20260627-005",
-      "name": "P0 冒烟回归",
-      "suite": "S-001",
-      "env": "staging",
-      "status": "failed",
-      "pass": 2,
-      "fail": 2,
-      "duration": "4m 06s",
+      "id": "R-20260627-002",
+      "name": "移动 P0 冒烟回归",
+      "suite": "MS-001",
+      "appId": "APP-003",
+      "appVersion": "1.0.0",
+      "packageName": "com.verify.app",
+      "deviceIds": [
+        "DEV-005"
+      ],
+      "status": "passed",
+      "pass": 5,
+      "fail": 0,
+      "duration": "4m 18s",
       "trigger": "验证脚本",
       "progress": 100,
-      "stage": "执行完成：门禁阻断",
-      "runner": "hybrid-runner",
-      "gatePolicy": "P0 失败或通过率低于 95% 阻断",
+      "stage": "执行完成：移动门禁放行",
+      "runner": "Appium Grid",
+      "gatePolicy": "P0 失败、Crash、安装失败或设备通过率低于 90% 阻断",
       "caseSnapshot": [
         {
-          "id": "TC-001",
-          "name": "登录接口返回 token",
-          "type": "API",
+          "id": "MC-006",
+          "name": "验证移动登录用例",
+          "type": "MobileApp",
+          "platform": "Android",
+          "priority": "P1",
+          "module": "验证"
+        },
+        {
+          "id": "MC-001",
+          "name": "App 首次启动与登录",
+          "type": "MobileApp",
+          "platform": "Both",
           "priority": "P0",
           "module": "账号"
         },
         {
-          "id": "TC-002",
-          "name": "购物车添加商品",
-          "type": "Web",
+          "id": "MC-002",
+          "name": "商品详情加入购物车",
+          "type": "MobileApp",
+          "platform": "Both",
           "priority": "P0",
           "module": "交易"
         },
         {
-          "id": "TC-003",
-          "name": "订单创建接口幂等校验",
-          "type": "API",
-          "priority": "P0",
-          "module": "订单"
+          "id": "MC-003",
+          "name": "iOS 权限弹窗处理",
+          "type": "MobileApp",
+          "platform": "iOS",
+          "priority": "P1",
+          "module": "权限"
         },
         {
-          "id": "TC-006",
-          "name": "支付成功页订单状态展示",
-          "type": "Web",
+          "id": "MC-004",
+          "name": "Android 安装升级保留登录态",
+          "type": "MobileApp",
+          "platform": "Android",
+          "priority": "P1",
+          "module": "升级"
+        },
+        {
+          "id": "MC-005",
+          "name": "弱网下订单提交",
+          "type": "MobileApp",
+          "platform": "Both",
           "priority": "P0",
-          "module": "支付"
+          "module": "订单"
+        }
+      ],
+      "deviceSnapshot": [
+        {
+          "id": "DEV-005",
+          "name": "验证 Android 设备",
+          "platform": "Android",
+          "osVersion": "14",
+          "model": "Verify Phone",
+          "runner": "UIAutomator2"
         }
       ],
       "stepResults": [
         {
-          "caseId": "TC-001",
-          "caseName": "登录接口返回 token",
-          "type": "API",
-          "priority": "P0",
-          "status": "failed",
-          "durationMs": 320,
-          "assertion": "关键断言失败或页面元素超时",
-          "evidence": {
-            "screenshot": "artifacts/R-20260627-005/TC-001.png",
-            "trace": "artifacts/R-20260627-005/TC-001.zip",
-            "request": "HTTP response code mismatch"
-          }
-        },
-        {
-          "caseId": "TC-002",
-          "caseName": "购物车添加商品",
-          "type": "Web",
-          "priority": "P0",
-          "status": "failed",
-          "durationMs": 457,
-          "assertion": "关键断言失败或页面元素超时",
-          "evidence": {
-            "screenshot": "artifacts/R-20260627-005/TC-002.png",
-            "trace": "artifacts/R-20260627-005/TC-002.zip"
-          }
-        },
-        {
-          "caseId": "TC-003",
-          "caseName": "订单创建接口幂等校验",
-          "type": "API",
-          "priority": "P0",
+          "deviceId": "DEV-005",
+          "deviceName": "验证 Android 设备",
+          "platform": "Android",
+          "osVersion": "14",
+          "runner": "UIAutomator2",
           "status": "passed",
-          "durationMs": 594,
-          "assertion": "断言通过",
-          "evidence": null
-        },
-        {
-          "caseId": "TC-006",
-          "caseName": "支付成功页订单状态展示",
-          "type": "Web",
-          "priority": "P0",
-          "status": "passed",
-          "durationMs": 731,
-          "assertion": "断言通过",
-          "evidence": null
+          "pass": 5,
+          "fail": 0,
+          "durationMs": 210000,
+          "failedCase": null
         }
       ],
-      "version": 6,
-      "reportId": "REP-005",
-      "startedAt": "06/27 10:48:38",
-      "updatedAt": "06/27 10:48:38",
-      "completedAt": "06/27 10:48:38"
+      "version": 7,
+      "reportId": "REP-002",
+      "startedAt": "06/27 11:24:27",
+      "updatedAt": "06/27 11:24:27",
+      "completedAt": "06/27 11:24:27"
     },
     {
-      "id": "R-20260627-004",
-      "name": "P0 冒烟回归",
-      "suite": "S-001",
-      "env": "staging",
+      "id": "R-20260627-001",
+      "name": "移动 P0 冒烟回归",
+      "suite": "MS-001",
+      "appId": "APP-001",
+      "deviceIds": [
+        "DEV-001",
+        "DEV-003"
+      ],
       "status": "passed",
-      "pass": 12,
-      "fail": 0,
-      "duration": "3m 12s",
-      "trigger": "验证脚本",
-      "progress": 100,
-      "stage": "执行完成：门禁放行",
-      "startedAt": "06/27 10:24:24",
-      "updatedAt": "06/27 10:24:24"
-    },
-    {
-      "id": "R-20260626-001",
-      "name": "P0 冒烟回归",
-      "suite": "S-001",
-      "env": "staging",
-      "status": "passed",
-      "pass": 11,
+      "pass": 9,
       "fail": 1,
-      "duration": "3m 28s",
+      "duration": "9m 28s",
       "trigger": "手动",
       "progress": 100,
-      "stage": "执行完成：门禁放行"
-    },
-    {
-      "id": "R-20260626-002",
-      "name": "交易链路全量回归",
-      "suite": "S-002",
-      "env": "test",
-      "status": "failed",
-      "pass": 42,
-      "fail": 6,
-      "duration": "12m 10s",
-      "trigger": "定时",
-      "progress": 100,
-      "stage": "执行完成：门禁阻断"
-    },
-    {
-      "id": "R-20260626-003",
-      "name": "开放 API 契约测试",
-      "suite": "S-003",
-      "env": "pre",
-      "status": "passed",
-      "pass": 36,
-      "fail": 0,
-      "duration": "5m 44s",
-      "trigger": "Webhook",
-      "progress": 100,
-      "stage": "执行完成：门禁放行"
+      "stage": "执行完成：移动门禁放行",
+      "runner": "Appium Grid",
+      "reportId": "REP-001"
     }
   ],
   "reports": [
     {
-      "id": "REP-005",
-      "runId": "R-20260627-005",
-      "task": "P0 冒烟回归",
-      "result": "失败",
-      "passRate": 50,
-      "flaky": 0,
-      "gate": "阻断",
-      "gatePolicy": "P0 失败或通过率低于 95% 阻断",
-      "created": "刚刚",
-      "summary": "P0 冒烟回归 存在 2 个失败用例，质量门禁已阻断。",
-      "failedCases": [
-        {
-          "caseId": "TC-001",
-          "caseName": "登录接口返回 token",
-          "type": "API",
-          "priority": "P0",
-          "status": "failed",
-          "durationMs": 320,
-          "assertion": "关键断言失败或页面元素超时",
-          "evidence": {
-            "screenshot": "artifacts/R-20260627-005/TC-001.png",
-            "trace": "artifacts/R-20260627-005/TC-001.zip",
-            "request": "HTTP response code mismatch"
-          }
-        },
-        {
-          "caseId": "TC-002",
-          "caseName": "购物车添加商品",
-          "type": "Web",
-          "priority": "P0",
-          "status": "failed",
-          "durationMs": 457,
-          "assertion": "关键断言失败或页面元素超时",
-          "evidence": {
-            "screenshot": "artifacts/R-20260627-005/TC-002.png",
-            "trace": "artifacts/R-20260627-005/TC-002.zip"
-          }
-        }
-      ],
-      "evidence": {
-        "logQuery": "/api/logs?runId=R-20260627-005",
-        "artifactsRoot": "artifacts/R-20260627-005/"
-      }
-    },
-    {
-      "id": "REP-004",
-      "task": "P0 冒烟回归",
+      "id": "REP-002",
+      "runId": "R-20260627-002",
+      "task": "移动 P0 冒烟回归",
+      "appId": "APP-003",
+      "appVersion": "1.0.0",
       "result": "通过",
       "passRate": 100,
       "flaky": 0,
       "gate": "放行",
+      "gatePolicy": "P0 失败、Crash、安装失败或设备通过率低于 90% 阻断",
       "created": "刚刚",
-      "summary": "P0 冒烟回归 执行通过，质量门禁已放行。"
+      "summary": "移动 P0 冒烟回归 Android/iOS 设备矩阵通过，移动质量门禁已放行。",
+      "deviceResults": [
+        {
+          "deviceId": "DEV-005",
+          "deviceName": "验证 Android 设备",
+          "platform": "Android",
+          "osVersion": "14",
+          "runner": "UIAutomator2",
+          "status": "passed",
+          "pass": 5,
+          "fail": 0,
+          "durationMs": 210000
+        }
+      ],
+      "failedCases": [],
+      "evidence": {
+        "logQuery": "/api/logs?runId=R-20260627-002",
+        "artifactsRoot": "artifacts/R-20260627-002/"
+      }
     },
     {
       "id": "REP-001",
-      "task": "P0 冒烟回归",
+      "runId": "R-20260627-001",
+      "task": "移动 P0 冒烟回归",
       "result": "通过",
-      "passRate": 96,
+      "passRate": 90,
       "flaky": 1,
       "gate": "放行",
-      "created": "今天 22:48",
-      "summary": "P0 冒烟回归整体通过，存在 1 个不稳定用例需要观察。"
-    },
-    {
-      "id": "REP-002",
-      "task": "交易链路全量回归",
-      "result": "失败",
-      "passRate": 88,
-      "flaky": 3,
-      "gate": "阻断",
-      "created": "今天 02:14",
-      "summary": "交易链路存在 P0 失败，发布门禁已阻断。"
-    },
-    {
-      "id": "REP-003",
-      "task": "开放 API 契约测试",
-      "result": "通过",
-      "passRate": 98,
-      "flaky": 0,
-      "gate": "放行",
-      "created": "昨天 21:06",
-      "summary": "开放 API 契约测试通过，接口兼容性正常。"
-    }
-  ],
-  "envs": [
-    {
-      "id": "ENV-001",
-      "name": "验证环境",
-      "baseUrl": "https://verify.example.local",
-      "vars": 3,
-      "secrets": 1,
-      "status": "可用"
-    },
-    {
-      "id": "ENV-DEV",
-      "name": "开发环境",
-      "baseUrl": "https://dev.example.local",
-      "vars": 18,
-      "secrets": 3,
-      "status": "可用"
-    },
-    {
-      "id": "ENV-TEST",
-      "name": "测试环境",
-      "baseUrl": "https://test.example.local",
-      "vars": 24,
-      "secrets": 4,
-      "status": "可用"
-    },
-    {
-      "id": "ENV-STAGING",
-      "name": "预发环境",
-      "baseUrl": "https://staging.example.local",
-      "vars": 27,
-      "secrets": 5,
-      "status": "可用"
-    },
-    {
-      "id": "ENV-PRE",
-      "name": "灰度环境",
-      "baseUrl": "https://pre.example.local",
-      "vars": 22,
-      "secrets": 5,
-      "status": "维护中"
+      "gatePolicy": "P0 失败或设备通过率低于 90% 阻断",
+      "created": "今天 10:20",
+      "summary": "移动 P0 冒烟回归通过，Android/iOS 主链路可发布，1 个弱网用例需观察。",
+      "deviceResults": [
+        {
+          "deviceId": "DEV-001",
+          "deviceName": "Pixel 7",
+          "platform": "Android",
+          "status": "passed",
+          "pass": 5,
+          "fail": 0,
+          "durationMs": 248000
+        },
+        {
+          "deviceId": "DEV-003",
+          "deviceName": "iPhone 14",
+          "platform": "iOS",
+          "status": "passed",
+          "pass": 4,
+          "fail": 1,
+          "durationMs": 319000
+        }
+      ],
+      "failedCases": [
+        {
+          "caseId": "MC-005",
+          "caseName": "弱网下订单提交",
+          "deviceId": "DEV-003",
+          "deviceName": "iPhone 14",
+          "platform": "iOS",
+          "status": "failed",
+          "assertion": "弱网重试 toast 未在 5000ms 内出现",
+          "evidence": {
+            "screenshot": "artifacts/R-20260627-001/DEV-003/MC-005.png",
+            "video": "artifacts/R-20260627-001/DEV-003/session.mp4",
+            "appiumLog": "artifacts/R-20260627-001/DEV-003/appium.log",
+            "deviceLog": "artifacts/R-20260627-001/DEV-003/device.log",
+            "crashLog": null
+          }
+        }
+      ],
+      "evidence": {
+        "logQuery": "/api/logs?runId=R-20260627-001",
+        "artifactsRoot": "artifacts/R-20260627-001/"
+      }
     }
   ],
   "integrations": [
     {
       "id": "CI-001",
-      "name": "GitLab CI",
+      "name": "GitLab CI Mobile Release",
       "status": "connected",
-      "gate": "P0 失败即阻断",
+      "gate": "P0 失败或设备通过率低于 90% 阻断",
       "callback": "已启用"
     },
     {
       "id": "CI-002",
-      "name": "Jenkins",
+      "name": "Jenkins App Build Pipeline",
       "status": "connected",
-      "gate": "通过率低于 95% 阻断",
+      "gate": "安装失败/Crash 即阻断",
       "callback": "已启用"
     }
   ],
   "logs": [
     {
-      "id": "db4a1736-12c0-47e9-8f03-35f15de00573",
-      "time": "2026-06-27T02:48:37.902Z",
+      "id": "log-seed-001",
+      "time": "2026-06-27T02:20:00.000Z",
       "level": "info",
-      "message": "[ready] 服务已启动，等待触发测试任务。"
+      "message": "移动 App 测试平台服务已就绪，等待设备池任务。"
     },
     {
-      "id": "bfb4ddf1-7755-4729-9658-6fe797ed47ca",
-      "time": "2026-06-27T02:48:37.902Z",
+      "id": "cff10b71-d6a1-4bc9-90f0-f9095ecbdd65",
+      "time": "2026-06-27T03:24:27.210Z",
       "level": "info",
-      "message": "[queue] P0 冒烟回归 已入队，环境 staging，触发方式 验证脚本。"
+      "message": "已创建移动项目 P-1003。",
+      "projectId": "P-1003"
     },
     {
-      "id": "d9544240-2725-4a78-b005-24b947551eb9",
-      "time": "2026-06-27T02:48:37.902Z",
+      "id": "8813e4fa-761c-49dc-822c-ba31a616e1f7",
+      "time": "2026-06-27T03:24:27.229Z",
       "level": "info",
-      "message": "[case] 锁定套件用例版本、环境变量和执行策略。"
+      "message": "已登记移动设备 DEV-005。",
+      "deviceId": "DEV-005"
     },
     {
-      "id": "5eed4be0-7952-48b6-ba8a-51b92441b0c6",
-      "time": "2026-06-27T02:48:37.902Z",
+      "id": "31585780-cfc1-4d08-904e-407ed13017c3",
+      "time": "2026-06-27T03:24:27.246Z",
       "level": "info",
-      "message": "[env] 注入环境变量、密钥引用和账号池。"
+      "message": "已上传 App 构建包 APP-003。",
+      "appId": "APP-003"
     },
     {
-      "id": "a44a6b5d-bf39-43a8-a987-bac101301a9d",
-      "time": "2026-06-27T02:48:37.902Z",
+      "id": "dfb2e156-2d3d-412a-9d0a-21e53fa789e1",
+      "time": "2026-06-27T03:24:27.273Z",
       "level": "info",
-      "message": "[runner] API 用例并发执行，采集请求响应与断言。"
+      "message": "已创建移动用例 MC-006。",
+      "caseId": "MC-006"
     },
     {
-      "id": "cc3a0207-9ee1-4737-aa6e-e15ab5afe21f",
-      "time": "2026-06-27T02:48:37.902Z",
-      "level": "info",
-      "message": "[runner] Playwright 浏览器任务执行，采集截图与 trace。"
-    },
-    {
-      "id": "e63ce9f5-566c-4b81-a274-545264a82cf8",
-      "time": "2026-06-27T02:48:37.902Z",
-      "level": "info",
-      "message": "[report] 聚合步骤结果、失败日志和趋势指标。"
-    },
-    {
-      "id": "3182b70e-e63b-4518-a331-55dd08334ba0",
-      "time": "2026-06-27T02:48:37.902Z",
-      "level": "info",
-      "message": "[gate] 门禁策略执行完成，状态已回写。"
-    },
-    {
-      "id": "f595cb33-efa6-47ae-99de-bbf9dcbdefd4",
-      "time": "2026-06-27T02:48:37.902Z",
-      "level": "info",
-      "message": "[done] P0 冒烟回归 执行通过，报告 REP-004 已生成。"
-    },
-    {
-      "id": "3dccfe6f-b97c-4511-b0ce-d7b9015a47d9",
-      "time": "2026-06-27T02:48:37.902Z",
-      "level": "info",
-      "message": "[case] 已创建用例 TC-007。"
-    },
-    {
-      "id": "123b0a0b-54cc-4df3-b6a4-e432aa21b0f6",
-      "time": "2026-06-27T02:48:37.902Z",
-      "level": "info",
-      "message": "[case] 已创建用例 TC-008。"
-    },
-    {
-      "id": "848d3f6d-6626-408b-b962-cb4d6080d65e",
-      "time": "2026-06-27T02:48:37.903Z",
-      "level": "info",
-      "message": "已创建项目 P-1004。",
-      "projectId": "P-1004"
-    },
-    {
-      "id": "6be43048-1c63-4f72-af9f-429bf705bad2",
-      "time": "2026-06-27T02:48:37.923Z",
-      "level": "info",
-      "message": "已创建用例 TC-009。",
-      "caseId": "TC-009"
-    },
-    {
-      "id": "11a18a4f-53ed-4e28-a28a-595f7a0f26f5",
-      "time": "2026-06-27T02:48:37.966Z",
-      "level": "info",
-      "message": "已创建环境 ENV-001。",
-      "envId": "ENV-001"
-    },
-    {
-      "id": "7666e74a-d9ea-4df7-ad37-fdade17b72e0",
-      "time": "2026-06-27T02:48:38.011Z",
+      "id": "18a2f8cc-c0cd-4c20-94b0-1cbc1035a7d8",
+      "time": "2026-06-27T03:24:27.292Z",
       "level": "warn",
-      "message": "用例 TC-009 已标记为 flaky。",
-      "caseId": "TC-009"
+      "message": "移动用例 MC-006 已标记为 flaky。",
+      "caseId": "MC-006"
     },
     {
-      "id": "761670e5-1016-40bb-b3ff-aacc104ee04d",
-      "time": "2026-06-27T02:48:38.066Z",
+      "id": "738ff3ae-3fe6-47b2-b6b8-83f4982954db",
+      "time": "2026-06-27T03:24:27.341Z",
       "level": "info",
-      "message": "P0 冒烟回归 已入队，环境 staging，触发方式 验证脚本。",
-      "runId": "R-20260627-005"
+      "message": "移动 P0 冒烟回归 已入队，App 验证 Android App 1.0.0，设备 验证 Android 设备。",
+      "runId": "R-20260627-002",
+      "appId": "APP-003"
     },
     {
-      "id": "d2db1481-0330-4e1c-9e48-930903b03cf2",
-      "time": "2026-06-27T02:48:38.096Z",
+      "id": "79ae3717-89d2-4945-ad05-24a6c99e3f58",
+      "time": "2026-06-27T03:24:27.377Z",
       "level": "info",
-      "message": "锁定套件用例版本、环境变量和执行策略。",
-      "runId": "R-20260627-005"
+      "message": "按平台、OS、状态和设备过滤条件锁定 Android/iOS 设备。",
+      "runId": "R-20260627-002"
     },
     {
-      "id": "a1724fcb-5778-4a8f-8d23-d3e58a1d1b77",
-      "time": "2026-06-27T02:48:38.134Z",
+      "id": "e3e5f65c-7477-444f-8112-f46565078940",
+      "time": "2026-06-27T03:24:27.407Z",
       "level": "info",
-      "message": "注入环境变量、密钥引用和账号池。",
-      "runId": "R-20260627-005"
+      "message": "下发 APK/IPA，执行安装、签名和包名校验。",
+      "runId": "R-20260627-002"
     },
     {
-      "id": "9c080af3-8f0f-476f-8eea-6c6783cbe754",
-      "time": "2026-06-27T02:48:38.167Z",
+      "id": "162f74f1-051c-425b-a956-344a6622fdae",
+      "time": "2026-06-27T03:24:27.433Z",
       "level": "info",
-      "message": "API 用例并发执行，采集请求响应与断言。",
-      "runId": "R-20260627-005"
+      "message": "创建 UIAutomator2/XCUITest 会话并注入 desired capabilities。",
+      "runId": "R-20260627-002"
     },
     {
-      "id": "f4c3b302-6ced-40a3-845a-7df122247498",
-      "time": "2026-06-27T02:48:38.204Z",
+      "id": "58dd1cc2-1559-4a7e-9a22-ceb95c021285",
+      "time": "2026-06-27T03:24:27.433Z",
       "level": "info",
-      "message": "Playwright 浏览器任务执行，采集截图与 trace。",
-      "runId": "R-20260627-005"
+      "message": "验证 Android 设备 启动 UIAutomator2 会话。",
+      "runId": "R-20260627-002",
+      "deviceId": "DEV-005"
     },
     {
-      "id": "541cab1b-ad63-4a7f-b57b-3770cba3c3cf",
-      "time": "2026-06-27T02:48:38.233Z",
+      "id": "f2517ce9-40ce-4df8-88d0-9ce2095a12f5",
+      "time": "2026-06-27T03:24:27.462Z",
       "level": "info",
-      "message": "聚合步骤结果、失败日志和趋势指标。",
-      "runId": "R-20260627-005"
+      "message": "执行点击、输入、权限弹窗、弱网和断言步骤。",
+      "runId": "R-20260627-002"
     },
     {
-      "id": "a77300a4-c523-4529-83d4-352712919113",
-      "time": "2026-06-27T02:48:38.264Z",
+      "id": "c10a4eb4-e2be-4149-a000-b4449ff09c25",
+      "time": "2026-06-27T03:24:27.492Z",
       "level": "info",
-      "message": "门禁策略执行完成，状态已回写。",
-      "runId": "R-20260627-005"
+      "message": "采集截图、录屏、Appium log、device log 和 crash log。",
+      "runId": "R-20260627-002"
     },
     {
-      "id": "10111167-70a1-412a-b14a-a8e536dab323",
-      "time": "2026-06-27T02:48:38.266Z",
-      "level": "error",
-      "message": "P0 冒烟回归 存在失败用例，报告 REP-005 已生成。",
-      "runId": "R-20260627-005",
-      "reportId": "REP-005"
+      "id": "5f7f4409-39cb-491a-80c6-01ad11f05e1a",
+      "time": "2026-06-27T03:24:27.530Z",
+      "level": "info",
+      "message": "按设备、系统版本、App 版本聚合执行结果。",
+      "runId": "R-20260627-002"
+    },
+    {
+      "id": "46492a0d-82cb-48d5-9844-029b1609e792",
+      "time": "2026-06-27T03:24:27.574Z",
+      "level": "info",
+      "message": "按 P0、Crash、安装失败和设备通过率执行门禁决策。",
+      "runId": "R-20260627-002"
+    },
+    {
+      "id": "2bd83439-eb9a-4ae8-851d-ab784e929936",
+      "time": "2026-06-27T03:24:27.576Z",
+      "level": "info",
+      "message": "移动 P0 冒烟回归 移动门禁放行，报告 REP-002 已生成。",
+      "runId": "R-20260627-002",
+      "reportId": "REP-002"
     }
   ],
   "meta": {
-    "updatedAt": "2026-06-27T02:48:37.902Z"
+    "product": "Mobile App Test Hub",
+    "updatedAt": "2026-06-27T03:24:27.576Z"
   }
 }
